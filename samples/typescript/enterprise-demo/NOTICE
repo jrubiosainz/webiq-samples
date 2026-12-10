@@ -12,9 +12,8 @@ Contributions to this repository carry the Microsoft copyright and MIT license
 notice required by the repository's contribution guidelines. Those notices do
 not remove or supersede the original copyright.
 
-No customer logos, private organization profiles, local settings, or generated
-live-service output are included. Telecom provider names identify subjects of
-public-source research; the example contracts are explicitly synthetic.
+No customer logos, customer-specific profiles, local settings, or generated
+live-service output are included.
 
 Package dependencies are installed separately. Fontsource fonts use OFL-1.1;
 Lucide icons use ISC. See THIRD_PARTY_NOTICES.md for dependency and content

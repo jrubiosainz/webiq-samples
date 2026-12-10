@@ -27,7 +27,7 @@ const LEVEL_KEY: Record<'low' | 'medium' | 'high', UIKey> = { low: 'levelLow', m
 
 const toneClass = (tone?: Tone) => (tone ? `t-${tone}` : undefined);
 
-/** El entregable que acompaña a la respuesta: tabla, cronología, ficha de riesgo o tarjetas. */
+/** Deliverable accompanying the answer: table, timeline, risk scorecard, or cards. */
 export function Artifact({ artifact: a, sources, onCite }: Props) {
   const { t, tl } = useI18n();
   const cite = (n?: number) => (n ? <CiteSup n={n} onCite={onCite} /> : null);
@@ -203,7 +203,7 @@ function InfoCardView({ card: c, media, cite }: { card: InfoCard; media?: Source
   );
 }
 
-/** Marcador para medios: las URL de la demo son ficticias, así que se pinta la información que devuelve la API. */
+/** Media placeholder: demo URLs are fictional, so render the information returned by the API instead. */
 function MediaPreview({ source: x }: { source: Source }) {
   const { t, tl, lang } = useI18n();
   if (x.image) {

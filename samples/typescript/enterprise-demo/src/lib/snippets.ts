@@ -19,7 +19,7 @@ const SDK_RESOURCE: Record<Exclude<Endpoint, 'auto'>, string> = {
   browse: 'browse.fetch',
 };
 
-/** Primer argumento posicional del SDK: la consulta o la URL. */
+/** First positional SDK argument: the query or URL. */
 const mainArg = (e: Endpoint) => (e === 'browse' ? 'url' : 'query');
 
 // ---------- REST (curl) ----------
@@ -102,7 +102,7 @@ export function pythonSnippet(endpoint: Endpoint, body: Body): string {
 }
 
 // ---------- TypeScript ----------
-/** Literal TS entre comillas simples: JSON.stringify ya escapa barras, saltos de línea y caracteres de control. */
+/** Single-quoted TS literal; JSON.stringify already escapes slashes, newlines, and control characters. */
 const tsStr = (s: string) => `'${JSON.stringify(s).slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'")}'`;
 const ident = /^[A-Za-z_$][\w$]*$/;
 
@@ -176,48 +176,6 @@ export function mcpConfig(): string {
     null,
     2,
   );
-}
-
-// ---------- Grounding with Bing (Responses API de Foundry) ----------
-/** 'count: 5 · market: es-ES' → { count: 5, market: 'es-ES' } */
-export function parseBingConfig(config: string): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
-  for (const part of config.split('·')) {
-    const i = part.indexOf(':');
-    if (i < 0) continue;
-    const k = part.slice(0, i).trim();
-    const v = part.slice(i + 1).trim();
-    if (k && v) out[k] = /^\d+$/.test(v) ? Number(v) : v;
-  }
-  return out;
-}
-
-export function bingTool(config: string): Body {
-  return {
-    type: 'bing_grounding',
-    bing_grounding: {
-      search_configurations: [{ project_connection_id: '$BING_PROJECT_CONNECTION_ID', ...parseBingConfig(config) }],
-    },
-  };
-}
-
-/** Misma forma que el ejemplo REST de la documentación de Foundry. */
-export function bingCurlSnippet(input: string, config: string): string {
-  const body = { model: '$FOUNDRY_MODEL_DEPLOYMENT_NAME', input, tool_choice: 'required', tools: [bingTool(config)] };
-  // Solo los valores de esas dos claves salen de las comillas simples para que el shell los expanda:
-  // el texto del usuario queda siempre literal, aunque contenga «"$FOUNDRY_MODEL_DEPLOYMENT_NAME».
-  const json = JSON.stringify(body, null, 2)
-    .replace(/'/g, `'\\''`)
-    .replace(/("(?:model|project_connection_id)": )"\$(FOUNDRY_MODEL_DEPLOYMENT_NAME|BING_PROJECT_CONNECTION_ID)"/g, `$1"'$$$2'"`);
-  return [
-    'export AGENT_TOKEN=$(az account get-access-token --scope "https://ai.azure.com/.default" --query accessToken -o tsv)',
-    '',
-    'curl --request POST \\',
-    '  --url "$FOUNDRY_PROJECT_ENDPOINT/openai/v1/responses" \\',
-    '  -H "Authorization: Bearer $AGENT_TOKEN" \\',
-    '  -H "Content-Type: application/json" \\',
-    `  -d '${json}'`,
-  ].join('\n');
 }
 
 export function snippet(kind: Exclude<SnippetKind, 'mcp'>, endpoint: Endpoint, body: Body): string {

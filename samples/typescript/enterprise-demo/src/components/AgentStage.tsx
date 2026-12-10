@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-import { BookOpen, Bot, Check, Clock, Database, ExternalLink, LoaderCircle, RotateCw, Search, TriangleAlert, Wrench, Zap } from 'lucide-react';
+import { Check, Clock, LoaderCircle, RotateCw, Zap } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { ENDPOINTS, type Scenario, type Source, type Step, type Variant } from '../data/types';
 import { useI18n } from '../i18n';
@@ -36,7 +36,7 @@ export function AgentStage({ scenario: s, variant: v, tl, elapsed, playing, sett
   const m = metricsAt(tl, s.sources, elapsed);
   const sources = sourceMap(s);
 
-  // La conversación sigue al agente salvo que se haya subido para revisar algo.
+  // Keep the conversation pinned to the agent unless the user scrolls up to review it.
   useEffect(() => {
     stick.current = true;
     if (listRef.current) listRef.current.scrollTop = 0;
@@ -50,13 +50,12 @@ export function AgentStage({ scenario: s, variant: v, tl, elapsed, playing, sett
     <section className={`stage v-${v}`} aria-label={t('agentRun')}>
       <header className="panel-head">
         <div className="ph-title">
-          {v === 'webiq' ? <WebIQMark size={18} /> : <Bot size={17} aria-hidden="true" />}
+          <WebIQMark size={18} />
           <h2>{t('agentRun')}</h2>
           <span className="ph-task">{tr(s.variants[v].label)}</span>
         </div>
         <div className="ph-meta">
-          {s.foundry && <span className="chip mono">Foundry IQ</span>}
-          {v === 'webiq' ? s.endpoints.map((e) => <EndpointBadge key={e} endpoint={e} small />) : <span className="chip mono">bing_grounding</span>}
+          {s.endpoints.map((e) => <EndpointBadge key={e} endpoint={e} small />)}
         </div>
       </header>
       <div className="stage-body">
@@ -78,8 +77,7 @@ export function AgentStage({ scenario: s, variant: v, tl, elapsed, playing, sett
         </div>
         <aside className="stage-aside" aria-label={t('metrics')}>
           <h3>{t('metrics')}</h3>
-          {v === 'webiq' ? (
-            <dl className="live-metrics">
+          <dl className="live-metrics">
               <div>
                 <dt>{t('mCalls')}</dt>
                 <dd>
@@ -121,37 +119,7 @@ export function AgentStage({ scenario: s, variant: v, tl, elapsed, playing, sett
                 </div>
               )}
             </dl>
-          ) : (
-            <dl className="live-metrics">
-              <div>
-                <dt>{t('mBingTx')}</dt>
-                <dd>{m.bingTx}</dd>
-              </div>
-              <div>
-                <dt>{t('mCitations')}</dt>
-                <dd>{m.citations}</dd>
-              </div>
-              <div>
-                <dt>{t('mDated')}</dt>
-                <dd className={m.citations > 0 ? 'bad' : undefined}>
-                  0<small>/{m.citations}</small>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('mPassages')}</dt>
-                <dd className={m.citations > 0 ? 'bad' : undefined}>
-                  0<small>/{m.citations}</small>
-                </dd>
-              </div>
-              {settings.showCosts && (
-                <div>
-                  <dt>{t('mCost')}</dt>
-                  <dd>{fmtUSD(m.cost, lang)}</dd>
-                </div>
-              )}
-            </dl>
-          )}
-          {v === 'webiq' && m.calls > 0 && (
+          {m.calls > 0 && (
             <div className="ep-tally">
               <h4>{t('mEndpoints')}</h4>
               <ul>
@@ -164,15 +132,11 @@ export function AgentStage({ scenario: s, variant: v, tl, elapsed, playing, sett
               </ul>
             </div>
           )}
-          <div className={`receives ${v}`}>
+          <div className="receives webiq">
             <h4>{t('appReceives')}</h4>
-            <p>{t(v === 'webiq' ? 'receivesWebIQ' : 'receivesBing')}</p>
+            <p>{t('receivesWebIQ')}</p>
           </div>
-          {settings.showDisclaimer && (
-            <p className="fictitious" title={t(s.dataNote ? 'mixedDataNote' : 'fictitiousNote')}>
-              {s.dataNote ? tr(s.dataNote) : t('fictitious')}
-            </p>
-          )}
+          {settings.showDisclaimer && <p className="fictitious" title={t('fictitiousNote')}>{t('fictitious')}</p>}
         </aside>
       </div>
     </section>
@@ -227,7 +191,7 @@ interface StepProps {
 }
 
 function AgentAvatar({ variant }: { variant: Variant }) {
-  return <span className={`avatar ${variant}`}>{variant === 'webiq' ? <WebIQMark size={30} /> : <Bot size={15} aria-hidden="true" />}</span>;
+  return <span className={`avatar ${variant}`}><WebIQMark size={30} /></span>;
 }
 
 function StepView({ ts, tl: timeline, scenario: s, variant: v, sources, elapsed, onCite, onSource }: StepProps) {
@@ -236,7 +200,7 @@ function StepView({ ts, tl: timeline, scenario: s, variant: v, sources, elapsed,
   const p = progress(ts.start, ts.end, elapsed);
   const done = elapsed >= ts.end;
   const common = { 'data-step': st.id, className: `step step-${st.kind}${elapsed - ts.start < 260 ? ' entering' : ''}` };
-  const agentName = t(v === 'bing' ? 'agentBing' : s.foundry ? 'agentFoundry' : 'agentWebIQ');
+  const agentName = t('agentWebIQ');
 
   switch (st.kind) {
     case 'user': {
@@ -289,159 +253,6 @@ function StepView({ ts, tl: timeline, scenario: s, variant: v, sources, elapsed,
       );
     }
 
-    case 'bing': {
-      const typed = Math.min(1, p / 0.3);
-      const searching = p >= 0.3 && p < 0.8;
-      const showCites = p >= 0.8;
-      const cites = st.citations.map((id) => sources.get(id)).filter((x): x is Source => !!x);
-      const numbering = s.variants[v].citations;
-      return (
-        <div {...common}>
-          <div className="tool-card bing-card">
-            <div className="tool-head">
-              <span className="tool-icon">
-                <Search size={14} aria-hidden="true" />
-              </span>
-              <code className="tool-name">bing_grounding</code>
-              <span className="tool-by">{t('bingTool')}</span>
-              <span className="tool-status">{showCites ? <Check size={14} aria-label="OK" /> : <LoaderCircle size={13} className="spin" aria-hidden="true" />}</span>
-            </div>
-            <div className="bing-config">
-              {st.config.split(' · ').map((c) => (
-                <span key={c} className="chip mono">
-                  {c}
-                </span>
-              ))}
-            </div>
-            <div className="tool-args">
-              <span className="kv-label">{t('bingQuery')}</span>
-              <code>
-                {st.query.slice(0, Math.ceil(st.query.length * typed))}
-                {typed < 1 && <span className="caret" aria-hidden="true" />}
-              </code>
-            </div>
-            {searching && (
-              <p className="bing-searching">
-                <LoaderCircle size={13} className="spin" aria-hidden="true" /> {t('bingSearching')}
-              </p>
-            )}
-            {showCites && (
-              <div className="tool-result bing-cites">
-                <span className="kv-label">{t('bingCitations')}</span>
-                <ol>
-                  {cites.map((x, i) => {
-                    const n = numbering.indexOf(x.id) + 1 || i + 1;
-                    return (
-                      <li key={x.id}>
-                        <button type="button" className="bing-cite" onClick={() => onSource(x.id)}>
-                          <span className="cite-badge">[{n}]</span>
-                          <span className="bc-text">
-                            <span className="bc-title">{x.title}</span>
-                            <span className="bc-url">{x.url}</span>
-                          </span>
-                          <span className="bc-missing">
-                            <span className="chip warn">{t('noPassage')}</span>
-                            <span className="chip warn">{t('noDate')}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-                <a className="bing-link" href={`https://www.bing.com/search?q=${encodeURIComponent(st.query)}`} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink size={12} aria-hidden="true" />
-                  https://www.bing.com/search?q={st.query}
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    case 'kb': {
-      const asked = Math.min(st.queries.length, Math.ceil((p / 0.55) * st.queries.length));
-      const showDocs = p >= 0.6;
-      const docs = st.results.map((id) => sources.get(id)).filter((x): x is Source => !!x);
-      const numbering = s.variants[v].citations;
-      return (
-        <div {...common}>
-          <div className="tool-card kb-card">
-            <div className="tool-head">
-              <span className="tool-icon">
-                <Database size={14} aria-hidden="true" />
-              </span>
-              <code className="tool-name">knowledge_base_retrieve</code>
-              <span className="tool-by">{t('kbTool')}</span>
-              <span className="tool-status">{showDocs ? <Check size={14} aria-label="OK" /> : <LoaderCircle size={13} className="spin" aria-hidden="true" />}</span>
-            </div>
-            <div className="bing-config">
-              <span className="chip mono">{st.knowledgeBase}</span>
-              <span className="chip">{tl(st.label)}</span>
-              {showDocs && <span className="chip mono">{st.latencyMs} ms</span>}
-            </div>
-            <div className="tool-args">
-              <span className="kv-label">{t('kbQueries')}</span>
-              <ul className="kb-queries">
-                {st.queries.slice(0, asked).map((q) => (
-                  <li key={q}>
-                    <code>{q}</code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {showDocs && (
-              <div className="tool-result kb-docs">
-                <span className="kv-label">
-                  {docs.length} {t('kbResults')}
-                </span>
-                <ol>
-                  {docs.map((x) => {
-                    const n = numbering.indexOf(x.id) + 1;
-                    return (
-                      <li key={x.id}>
-                        <button type="button" className="bing-cite" onClick={() => onSource(x.id)}>
-                          {n > 0 ? <span className="cite-badge">[{n}]</span> : <BookOpen size={14} className="kb-doc-icon" aria-hidden="true" />}
-                          <span className="bc-text">
-                            <span className="bc-title">{x.title}</span>
-                            <span className="bc-url">{x.url.split('/').pop()}</span>
-                          </span>
-                          <span className="bc-missing">
-                            <span className="chip">{t('syntheticDoc')}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    case 'gap':
-      return (
-        <div {...common}>
-          <div className="gap-card" role="note" aria-label={t('gap')}>
-            <span className="gap-icon">
-              <TriangleAlert size={16} aria-hidden="true" />
-            </span>
-            <div className="gap-body">
-              <strong className="gap-title">{tl(st.title)}</strong>
-              <p>{tl(st.text)}</p>
-              <p className="gap-work">
-                <Wrench size={13} aria-hidden="true" />
-                <span>
-                  <b>{t('workaround')}:</b> {tl(st.workaround)}
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
-      );
-
     case 'answer': {
       const text = tl(st.text);
       const typing = answerTypingMs(st.text);
@@ -478,7 +289,7 @@ function StepView({ ts, tl: timeline, scenario: s, variant: v, sources, elapsed,
   }
 }
 
-/** Parámetros de la petición como chips «clave: valor», con los nombres reales de la API. */
+/** Request parameters as "key: value" chips, using the API's actual field names. */
 function paramChips(request: Record<string, unknown>): [string, string][] {
   return Object.entries(request)
     .filter(([k]) => k !== 'query' && k !== 'url')

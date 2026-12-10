@@ -1,8 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-// Servidor de la demo: sirve dist/, hace de proxy hacia la API de Web IQ, ejecuta el Caso 0 en vivo y el agente de Foundry del Caso 6.
-// Las credenciales (WEBIQ_API_KEY o Entra ID) se leen del entorno o de .env y nunca llegan al navegador. Sin dependencias.
+// Demo server: serves dist/, proxies the Web IQ API, and runs the live playground.
+// Credentials (WEBIQ_API_KEY or Entra ID) are read from the environment or .env and never reach the browser.
 import { readFileSync, realpathSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -10,7 +10,6 @@ import { isIP } from 'node:net';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { llmFromEnv, webiqAuthFromEnv } from './auth.mjs';
-import { createFoundry, foundryFromEnv } from './foundry.mjs';
 import { clientIp, createLimiter, createLive } from './live.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,7 +31,7 @@ export function productionConfigError(env, webiq) {
     : null;
 }
 
-/** Requisitos de uso y visualización de Web IQ (Exhibit A): máx. 200 caracteres de Grounding Content por fuente. */
+/** Web IQ usage and display requirements (Exhibit A): max 200 characters of Grounding Content per source. */
 export const CHAR_LIMIT = 200;
 const TEXT_KEYS = new Set(['content', 'description', 'summary', 'caption', 'snippet']);
 const RESULT_KEYS = new Set(['webResults', 'newsResults', 'videoResults', 'imageResults', 'playlists', 'results']);
@@ -56,7 +55,7 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8',
 };
 
-/** Carga .env sin pisar variables que ya existan en el entorno. */
+/** Load .env without overwriting variables already set in the environment. */
 export function loadEnvFile(file, env = process.env) {
   let text;
   try {
@@ -76,8 +75,8 @@ export function loadEnvFile(file, env = process.env) {
 }
 
 /**
- * Recorta el texto de cada fuente a CHAR_LIMIT caracteres en total (presupuesto compartido
- * por content/description/summary/caption de un mismo resultado) y anota la longitud original.
+ * Truncate each source to CHAR_LIMIT total characters (shared by content/description/summary/caption
+ * for one result) and record the original length.
  */
 export function trimContent(node, budget = { left: CHAR_LIMIT }) {
   if (Array.isArray(node)) return node.map((x) => trimContent(x, budget));
@@ -103,7 +102,7 @@ export function trimContent(node, budget = { left: CHAR_LIMIT }) {
   return out;
 }
 
-/** Nombres de host aceptados: localhost, IP literales (no sirven para DNS rebinding) y los configurados. */
+/** Accepted hostnames: localhost, literal IPs (not vulnerable to DNS rebinding), and configured hosts. */
 function hostAllowed(value, extra) {
   if (!value) return false;
   let host = value.trim().toLowerCase();
@@ -135,7 +134,7 @@ function sendJson(res, status, body, extraHeaders = {}) {
 
 const fail = (res, status, errorCode, userMessage, headers) => sendJson(res, status, { errorCode, userMessage }, headers);
 
-/** null si el cuerpo supera el límite; el resto se descarta sin guardarlo para poder responder 413. */
+/** Return null if the body exceeds the limit; discard the rest without storing it so the server can return 413. */
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -160,7 +159,7 @@ function validate(endpoint, body) {
   return typeof body.query === 'string' && body.query.trim() ? null : '"query" must be a non-empty string.';
 }
 
-/** Lee y valida un cuerpo JSON (objeto). Si no es válido responde y devuelve null. */
+/** Read and validate a JSON object body. Respond and return null if it is invalid. */
 async function readJson(req, res) {
   if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
     fail(res, 415, 'UnsupportedMediaType', 'Send the body as application/json.');
@@ -232,7 +231,7 @@ async function proxy(req, res, endpoint, opts) {
         data = { rawContent: text.slice(0, 500) };
       }
     }
-    // Sin caché ni almacenamiento: la respuesta solo vive mientras dura la petición.
+    // No caching or storage: the response exists only for the duration of the request.
     return sendJson(res, 200, { status: upstream.status, latencyMs, data: trimContent(data) });
   } finally {
     slot.release();
@@ -256,7 +255,7 @@ async function serveStatic(req, res, distDir) {
     info = await stat(file).catch(() => null);
   }
   if (!info?.isFile()) {
-    // Fallback de SPA: cualquier ruta sin extensión carga la app.
+    // SPA fallback: any route without an extension loads the app.
     if (extname(pathname)) return fail(res, 404, 'NotFound', 'File not found.');
     file = join(root, 'index.html');
     info = await stat(file).catch(() => null);
@@ -276,13 +275,12 @@ async function serveStatic(req, res, distDir) {
 }
 
 /**
- * Crea el servidor (sin escuchar). Opciones:
- * - apiKey o webiq ({mode, headers(), appId}): credencial de Web IQ.
- * - llm ({endpoint, model, headers()}): modelo del Caso 0 (opcional).
+ * Create the server without listening. Options:
+ * - apiKey or webiq ({mode, headers(), appId}): Web IQ credentials.
+ * - llm ({endpoint, model, headers()}): optional model for Case 0.
  * - live: {accessCode, trustProxy, perMinute, dailyLimit, maxConcurrent, callTimeoutMs, planTimeoutMs, llmTimeoutMs}.
- * - foundry ({endpoint, agent, headers()}): agente del Caso 6 (opcional); foundryLimits: {perMinute, dailyLimit, maxConcurrent, timeoutMs}.
- * - proxyLimits: límites por IP/minuto, global/UTC-day y de concurrencia del proxy de llamadas individuales.
- * - baseUrl, distDir, timeoutMs, allowedHosts (nombres extra además de localhost e IP), fetch y now (tests).
+ * - proxyLimits: per-IP/minute, global/UTC-day, and concurrency limits for the individual-call proxy.
+ * - baseUrl, distDir, timeoutMs, allowedHosts (additional names beyond localhost and IPs), fetch, and now (tests).
  */
 export function createApp(options = {}) {
   const apiKey = (options.apiKey ?? '').trim();
@@ -311,14 +309,6 @@ export function createApp(options = {}) {
     now: options.now,
     log: options.log,
   });
-  const foundry = createFoundry({
-    ...options.foundryLimits,
-    foundry: options.foundry ?? null,
-    trustProxy: options.live?.trustProxy,
-    fetch: opts.fetch,
-    now: options.now,
-    log: options.log,
-  });
   return createServer(async (req, res) => {
     try {
       if (!hostAllowed(req.headers.host, opts.allowedHosts)) return fail(res, 403, 'ForbiddenHost', 'Unexpected Host header.');
@@ -333,8 +323,6 @@ export function createApp(options = {}) {
           model: options.llm?.model ?? null,
           needsCode: live.needsCode,
           endpoints: Object.keys(ENDPOINT_PATHS),
-          foundry: foundry.available,
-          foundryAgent: foundry.agent,
         });
       }
       const isApi = pathname.startsWith('/api/');
@@ -352,13 +340,6 @@ export function createApp(options = {}) {
         const body = await readJson(req, res);
         if (!body) return;
         return await live.ask(req, res, body, fail);
-      }
-      if (pathname === '/api/foundry/ask') {
-        if (req.method !== 'POST') return fail(res, 405, 'MethodNotAllowed', 'Use POST.', { allow: 'POST' });
-        if (!live.authorize(req, res, fail)) return;
-        const body = await readJson(req, res);
-        if (!body) return;
-        return await foundry.ask(req, res, body, fail);
       }
       const m = pathname.match(/^\/api\/webiq\/([a-z]+)\/?$/);
       if (m) {
@@ -396,7 +377,6 @@ if (isMain()) {
     process.exit(1);
   }
   const llm = llmFromEnv(env);
-  const foundry = foundryFromEnv(env);
   const int = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
   const app = createApp({
     webiq,
@@ -415,12 +395,6 @@ if (isMain()) {
       dailyLimit: int(env.WEBIQ_PROXY_DAILY_LIMIT, 200),
       maxConcurrent: int(env.WEBIQ_PROXY_MAX_CONCURRENT, 8),
     },
-    foundry,
-    foundryLimits: {
-      perMinute: int(env.FOUNDRY_PER_MINUTE, 2),
-      dailyLimit: int(env.FOUNDRY_DAILY_LIMIT, 60),
-      maxConcurrent: int(env.FOUNDRY_MAX_CONCURRENT, 2),
-    },
     log: (line) => console.log(line),
   });
   app.on('error', (e) => {
@@ -435,7 +409,6 @@ if (isMain()) {
         : '  Falta WEBIQ_API_KEY: copia .env.example a .env para la pestaña «En vivo» y el Caso 0.',
     );
     console.log(llm ? `  Caso 0: modelo ${llm.model} en ${new URL(llm.endpoint).host}.` : '  Sin LLM_ENDPOINT: el Caso 0 muestra resultados sin respuesta redactada.');
-    console.log(foundry ? `  Caso 6: agente ${foundry.agent} en ${new URL(foundry.endpoint).host}.` : '  Sin FOUNDRY_PROJECT_ENDPOINT/FOUNDRY_AGENT: el Caso 6 no ejecuta el agente en vivo.');
     if (env.LIVE_ACCESS_CODE) console.log('  Código de acceso activo (LIVE_ACCESS_CODE).');
     console.log('  Desarrollo: deja este servidor en marcha y usa «npm run dev» (proxy /api).');
   });

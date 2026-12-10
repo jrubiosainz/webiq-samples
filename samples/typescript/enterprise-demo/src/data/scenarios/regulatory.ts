@@ -105,20 +105,6 @@ export const regulatory: Scenario = {
         es: 'Las partes interesadas pueden responder hasta el 15 de diciembre de 2026; la autoridad prevé publicar las directrices finales en el segundo trimestre de 2027.',
       },
     },
-    {
-      id: 'reg-blog',
-      kind: 'web',
-      title: 'IA en seguros: lo que viene en 2027',
-      url: 'https://www.blog-insurtech.example/ia-seguros-2027',
-      publisher: 'Blog Insurtech (ficticio)',
-      language: 'es',
-      date: '2026-06-02T08:00:00+02:00',
-      excerpt:
-        'Todo apunta a que el regulador exigirá más transparencia en los modelos de IA, aunque todavía no hay plazos concretos.',
-      tr: {
-        en: 'Everything suggests the regulator will demand more transparency in AI models, although there are no concrete deadlines yet.',
-      },
-    },
   ],
   variants: {
     webiq: {
@@ -255,108 +241,6 @@ export const regulatory: Scenario = {
           },
         },
       ],
-    },
-    bing: {
-      label: l('Con Grounding with Bing', 'With Grounding with Bing'),
-      desc: l('Agente de Foundry con la herramienta bing_grounding (market es-ES).', 'Foundry agent with the bing_grounding tool (market es-ES).'),
-      citations: ['reg-press', 'reg-blog'],
-      steps: [
-        {
-          kind: 'user',
-          id: 'u',
-          text: l(
-            '¿Ha publicado el supervisor algo nuevo sobre el uso de IA en suscripción y siniestros? Dame obligaciones, plazos y la fuente oficial.',
-            'Has the regulator published anything new on AI in underwriting and claims? Give me obligations, deadlines and the official source.',
-          ),
-        },
-        {
-          kind: 'bing',
-          id: 'b',
-          query: 'supervisor seguros guía IA suscripción siniestros',
-          citations: ['reg-press', 'reg-blog'],
-          config: 'count: 5 · market: es-ES · set_lang: es',
-        },
-        {
-          kind: 'answer',
-          id: 'a',
-          text: l(
-            'Sí, el supervisor ha publicado una guía sobre el uso de IA en suscripción y siniestros [1]. Se espera que exija más transparencia y supervisión humana de los modelos, aunque no se detallan plazos concretos [2].',
-            'Yes, the regulator has published a guide on AI in underwriting and claims [1]. It is expected to require more transparency and human oversight of models, although no concrete deadlines are given [2].',
-          ),
-        },
-        {
-          kind: 'gap',
-          id: 'g1',
-          title: l('Sin el texto oficial, sin plazos', 'No official text, no deadlines'),
-          text: l(
-            'El modelo trabaja con lo que devuelve la búsqueda y no abre la guía. Tu aplicación solo recibe la respuesta y enlaces: ni pasajes ni fecha de cada resultado, así que nadie ve que la cita [2] es un blog de junio.',
-            'The model works with what search returns and never opens the guide. Your app only gets the answer and links: no passages and no per-result date, so nobody sees that citation [2] is a June blog post.',
-          ),
-          workaround: l('Scraper o automatización de navegador para leer la guía + proceso para extraer plazos.', 'A scraper or browser automation to read the guide + a process to extract deadlines.'),
-        },
-        {
-          kind: 'gap',
-          id: 'g2',
-          title: l('Un mercado por configuración', 'One market per configuration'),
-          text: l(
-            'Mercado, idioma y frescura se fijan al configurar la herramienta. La consulta europea, en inglés, se queda fuera.',
-            'Market, language and freshness are fixed when the tool is configured. The EU consultation, in English, is left out.',
-          ),
-          workaround: l('Otra herramienta o agente con market en-IE y fusionar respuestas.', 'Another tool or agent with market en-IE, then merge the answers.'),
-        },
-      ],
-    },
-  },
-  diyLabel: l('Scrapers de boletines + proveedor de noticias', 'Gazette scrapers + news provider'),
-  compare: [
-    {
-      need: l('Buscar solo en el dominio oficial', 'Search only the official domain'),
-      webiq: ['yes', l('site: en la propia consulta', 'site: in the query itself')],
-      bing: ['partial', l('Con Bing Custom Search (instancia aparte)', 'With Bing Custom Search (separate instance)')],
-      diy: ['partial', l('Un scraper por fuente', 'One scraper per source')],
-    },
-    {
-      need: l('Fecha de publicación de cada resultado', 'Publication date of every result'),
-      webiq: ['yes', l('lastUpdatedAt / crawledAt', 'lastUpdatedAt / crawledAt')],
-      bing: ['no', l('Solo título y URL en las citas', 'Only title and URL in citations')],
-      diy: ['partial', l('Hay que extraerla de cada página', 'Must be parsed from each page')],
-    },
-    {
-      need: l('Leer el documento completo', 'Read the full document'),
-      webiq: ['yes', l('browse (markdown, live crawl)', 'browse (markdown, live crawl)')],
-      bing: ['no', l('El modelo no abre URLs concretas', 'The model does not open specific URLs')],
-      diy: ['partial', l('Scraper + parser por formato', 'Scraper + parser per format')],
-    },
-    {
-      need: l('Prensa de varios mercados a la vez', 'Press from several markets at once'),
-      webiq: ['yes', l('language/region en cada llamada', 'language/region on every call')],
-      bing: ['partial', l('Mercado fijo por configuración', 'Market fixed per configuration')],
-      diy: ['partial', l('Proveedor de noticias por país', 'News provider per country')],
-    },
-    {
-      need: l('Pasaje verificable de cada fuente', 'Verifiable passage from each source'),
-      webiq: ['yes', l('Pasaje relevante en cada resultado', 'Relevant passage on every result')],
-      bing: ['no', l('Sin acceso al contenido devuelto', 'No access to the returned content')],
-      diy: ['partial', l('Depende del scraper', 'Depends on the scraper')],
-    },
-    {
-      need: l('Usarlo desde cualquier aplicación', 'Use it from any application'),
-      webiq: ['yes', l('REST, SDK Python/TypeScript y MCP', 'REST, Python/TypeScript SDK and MCP')],
-      bing: ['partial', l('Solo como herramienta de un agente de Foundry', 'Only as a Foundry agent tool')],
-      diy: ['yes', l('Código propio', 'Your own code')],
-    },
-  ],
-  cost: {
-    unit: l('consulta de vigilancia completa (4 llamadas)', 'full watch query (4 calls)'),
-    runsPerMonth: 600,
-    runsHint: l('20 temas vigilados × 30 días', '20 watched topics × 30 days'),
-    diy: {
-      label: l('Scrapers de boletines + proveedor de noticias', 'Gazette scrapers + news provider'),
-      monthly: 2500,
-      basis: l(
-        'Supuesto ilustrativo: suscripción a un proveedor de noticias + ≈1 día/mes de mantenimiento de scrapers. Cámbialo por tu cifra.',
-        'Illustrative assumption: news provider subscription + ≈1 day/month maintaining scrapers. Replace with your own figure.',
-      ),
     },
   },
   live: [

@@ -71,7 +71,7 @@ interface Preset {
 
 const p = (id: string, group: Group, icon: LucideIcon, label: L, prompt: L): Preset => ({ id, group, icon, label, prompt });
 
-/** Preguntas de ejemplo: piden a propósito noticias recientes, vídeos e imágenes para que se vea la variedad de fuentes. */
+/** Example questions deliberately request recent news, videos, and images to show source variety. */
 export const LIVE_PRESETS: Preset[] = [
   p(
     'clasico',
@@ -178,7 +178,7 @@ const GROUPS: { id: Group; label: UIKey }[] = [
 const SKIP_TEXT: Record<string, UIKey> = { NoSources: 'lvSkipNoSources', AllCallsFailed: 'lvSkipFailed', NoLlm: 'lvSkipNoLlm' };
 const FRESH_TEXT: Record<string, UIKey> = { day: 'lvFreshDay', week: 'lvFreshWeek', month: 'lvFreshMonth', year: 'lvFreshYear' };
 
-/** Viñetas «- » del modelo → «· », que Rich pinta como viñeta. */
+/** Convert model "- " bullets to "· ", which Rich renders as a bullet. */
 const toRich = (text: string, streaming: boolean) => (streaming ? balanceMarks(text) : text).replace(/^\s*[-*•](?:\s+|$)/gm, '· ');
 
 interface Notice {
@@ -204,7 +204,7 @@ function useNow(active: boolean): number {
   return now;
 }
 
-/** Milisegundos desde que se lanzó la pregunta (se congela al terminar). */
+/** Milliseconds since the question was submitted; frozen when the run finishes. */
 function useElapsed(run: LiveRun | null, timing: Timing | null): number {
   const now = useNow(run?.status === 'running');
   if (!run || !timing) return 0;
@@ -256,7 +256,7 @@ export function LiveView({ settings }: { settings: Settings }) {
     };
   }, [check]);
 
-  // Si la demo publicada pide código y ya hay uno guardado, se comprueba sin gastar consultas.
+  // If a published demo requires a code and one is saved, validate it without using a query.
   const needsCode = !!status?.needsCode;
   useEffect(() => {
     if (!needsCode) return;
@@ -281,7 +281,7 @@ export function LiveView({ settings }: { settings: Settings }) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // Al cambiar de idioma, un ejemplo sin tocar se traduce.
+  // Translate an untouched example when the language changes.
   useEffect(() => {
     setPrompt((cur) => {
       const preset = LIVE_PRESETS.find((x) => x.prompt.es === cur || x.prompt.en === cur);
@@ -756,7 +756,7 @@ function Clock({ run, timing }: { run: LiveRun; timing: Timing | null }) {
   return <span className="lv-clock">{fmtMs(ms, lang)}</span>;
 }
 
-/** Galerías con todo lo que devolvió Web IQ. No depende de los tokens, así que no se repinta mientras se escribe. */
+/** Galleries with all Web IQ results. Independent of streamed tokens, so they do not rerender while typing. */
 const Results = memo(function Results({
   calls,
   sources,

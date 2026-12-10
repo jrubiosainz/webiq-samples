@@ -16,7 +16,7 @@ function tryLoad(url: string): Promise<boolean> {
   });
 }
 
-/** Busca un logo en public/logos/<id>.<ext>. */
+/** Find a logo at public/logos/<id>.<ext>. */
 export function probeLogoFile(id: BrandId): Promise<string | null> {
   const hit = cache.get(id);
   if (hit) return hit;
@@ -49,7 +49,7 @@ export function useLogoSrc(id: BrandId, uploaded?: string): { src: string | null
   return { src: null, source: 'none' };
 }
 
-/** Lee un fichero de imagen y lo reduce (máx. 560×280) para guardarlo en localStorage. */
+/** Read an image file and resize it (max 560×280) before saving it to localStorage. */
 export function readLogoFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

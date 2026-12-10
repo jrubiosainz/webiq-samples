@@ -8,7 +8,7 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/;
 
 /**
  * «2026-10-28T19:24:00+01:00» → «28 oct 2026 · 19:24».
- * Muestra la hora tal como la publica la fuente (sin convertir zonas) y la omite si es medianoche.
+ * Show the time as published by the source (without timezone conversion), omitting midnight.
  */
 export function fmtDate(iso: string, lang: Lang, withTime = true): string {
   const m = ISO.exec(iso);
@@ -21,13 +21,13 @@ export function fmtDate(iso: string, lang: Lang, withTime = true): string {
   return `${day} · ${hh}:${mm}`;
 }
 
-/** Hora «HH:MM» de una fecha ISO, tal como viene. */
+/** "HH:MM" time from an ISO date, as provided. */
 export function fmtTime(iso: string): string {
   const m = ISO.exec(iso);
   return m?.[4] ? `${m[4]}:${m[5]}` : '';
 }
 
-/** «de» → «Alemán» / «German». */
+/** The "de" language code maps to "Alemán" in Spanish and "German" in English. */
 export function langName(code: string, lang: Lang): string {
   try {
     const name = new Intl.DisplayNames([locale(lang)], { type: 'language' }).of(code) ?? code;
@@ -51,7 +51,7 @@ export const fmtCompact = (n: number, lang: Lang): string =>
 
 export const shortTrace = (id: string): string => (id.length > 12 ? `${id.slice(0, 8)}…` : id);
 
-/** «0.00:00:48» (d.hh:mm:ss) o «00:07:58» → segundos. NaN si no se reconoce. */
+/** Convert "0.00:00:48" (d.hh:mm:ss) or "00:07:58" to seconds; return NaN if unrecognized. */
 export function clockSeconds(v: string): number {
   const m = /^\s*(?:(\d+)\.)?(\d+(?::\d+){1,2})\s*$/.exec(v);
   if (!m) return Number.NaN;

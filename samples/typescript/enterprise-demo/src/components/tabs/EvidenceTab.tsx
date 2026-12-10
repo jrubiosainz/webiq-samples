@@ -16,27 +16,21 @@ interface Props {
   focus: SourceFocus | null;
 }
 
-/** Fuentes que ya han llegado a la aplicación, en el orden en que llegaron. */
-export function foundSources(s: Scenario, v: Variant, tl: Timeline, elapsed: number): Source[] {
+/** Sources received by the app so far, in arrival order. */
+export function foundSources(s: Scenario, tl: Timeline, elapsed: number): Source[] {
   const byId = new Map(s.sources.map((x) => [x.id, x]));
   const ids: string[] = [];
   const add = (id: string) => {
     if (!ids.includes(id)) ids.push(id);
   };
-  // Foundry IQ (documentos internos) responde antes que la búsqueda web en las dos variantes.
-  for (const st of tl.steps) if (st.step.kind === 'kb' && st.end <= elapsed) st.step.results.forEach(add);
-  if (v === 'webiq') {
-    for (const c of tl.calls) if (c.end <= elapsed) c.call.results.forEach(add);
-  } else {
-    for (const st of tl.steps) if (st.step.kind === 'bing' && st.end <= elapsed) st.step.citations.forEach(add);
-  }
+  for (const c of tl.calls) if (c.end <= elapsed) c.call.results.forEach(add);
   return ids.map((id) => byId.get(id)).filter((x): x is Source => !!x);
 }
 
 export function EvidenceTab({ scenario: s, variant: v, tl, elapsed, focus }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
-  const list = foundSources(s, v, tl, elapsed);
+  const list = foundSources(s, tl, elapsed);
   const numbering = s.variants[v].citations;
   const cited = citedAt(tl, elapsed);
   const final = elapsed >= tl.total;
@@ -51,19 +45,19 @@ export function EvidenceTab({ scenario: s, variant: v, tl, elapsed, focus }: Pro
   const numberOf = (id: string): number | undefined => {
     const n = numbering.indexOf(id) + 1;
     if (n === 0) return undefined;
-    return v === 'bing' || cited.has(n) ? n : undefined;
+    return cited.has(n) ? n : undefined;
   };
 
   return (
     <div className="evidence-tab" ref={ref}>
-      <p className="tab-intro">{t(v === 'webiq' ? 'evidenceIntro' : 'evidenceIntroBing')}</p>
+      <p className="tab-intro">{t('evidenceIntro')}</p>
       {list.length === 0 ? (
         <p className="empty-state">{t('evidenceEmpty')}</p>
       ) : (
         <div className={`evidence-grid ${v}`}>
           {list.map((x) => {
             const nonce = focus && focus.id === x.id ? focus.nonce : null;
-            return <SourceCard key={nonce === null ? x.id : `${x.id}:${nonce}`} source={x} variant={v} n={numberOf(x.id)} final={final} flash={nonce !== null} />;
+            return <SourceCard key={nonce === null ? x.id : `${x.id}:${nonce}`} source={x} n={numberOf(x.id)} final={final} flash={nonce !== null} />;
           })}
         </div>
       )}

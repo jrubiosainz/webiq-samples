@@ -3,13 +3,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Reloj de reproducción en ms "de guion" (escalado por la velocidad). */
+/** Playback clock in scripted milliseconds (scaled by playback speed). */
 export function usePlayback(total: number, speed: number, resetKey: string, autoplay: boolean, initialSeek?: number | 'end') {
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(false);
   const speedRef = useRef(speed);
   speedRef.current = speed;
-  // La posición inicial (enlace profundo) solo aplica a la primera clave; es idempotente con StrictMode.
+  // Apply the initial (deep-linked) position only to the first key; this is idempotent under StrictMode.
   const firstKey = useRef<string | null>(initialSeek !== undefined ? resetKey : null);
 
   useEffect(() => {

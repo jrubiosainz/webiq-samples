@@ -2,7 +2,7 @@
 // Licensed under the MIT License.
 
 import type { Endpoint, L, Scenario, Source, Step, Variant, WebIQCall } from '../data/types';
-import { BING_PRICE_PER_1K, callPrice, parseRetryAfter } from './cost';
+import { callPrice, parseRetryAfter } from './cost';
 
 export interface TimedStep {
   step: Step;
@@ -24,14 +24,14 @@ export interface Timeline {
 }
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-/** La duración no depende del idioma: así los enlaces con ?t= son estables. */
+/** Duration is locale-independent so ?t= deep links remain stable. */
 const textLen = (t: L) => Math.max(t.es.length, t.en.length);
 
 export const LEAD_IN = 300;
 const GAP = 250;
 const RETRY_WAIT = 1200;
 
-/** Tiempo de pantalla de una llamada: la latencia real se amplifica para que se vea. */
+/** On-screen call duration: amplify real latency so it is visible. */
 export const callDisplayMs = (c: WebIQCall): number => Math.min(3600, 700 + c.latencyMs * 1.2);
 export const typingMs = (t: L, perChar: number, min: number, max: number): number => clamp(textLen(t) * perChar, min, max);
 export const answerTypingMs = (t: L): number => typingMs(t, 12, 1500, 4500);
@@ -43,12 +43,6 @@ export function stepDuration(step: Step): number {
     case 'plan':
     case 'reason':
       return typingMs(step.text, 22, 900, 2600);
-    case 'bing':
-      return 3200;
-    case 'kb':
-      return 2200;
-    case 'gap':
-      return 1100;
     case 'answer':
       return answerTypingMs(step.text) + (step.artifact ? 900 : 0);
     case 'calls':
@@ -93,12 +87,9 @@ export interface Metrics {
   apiMs: number;
   cost: number;
   byEndpoint: Partial<Record<Endpoint, number>>;
-  /** Variante Bing */
-  bingTx: number;
-  citations: number;
 }
 
-/** Latencia de la API en paralelo: por cada lote, la cadena más lenta (incluida la espera de un 202). */
+/** Parallel API latency: for each batch, use the slowest chain, including any 202 wait. */
 function chainMs(c: WebIQCall, all: WebIQCall[]): number {
   if (!c.retryOf) return c.latencyMs;
   const prev = all.find((x) => x.id === c.retryOf);
@@ -119,8 +110,6 @@ export function metricsAt(tl: Timeline, sources: Source[], t: number): Metrics {
     const finished = done.filter((c) => c.stepId === st.step.id).map((c) => chainMs(c.call, all));
     if (finished.length) apiMs += Math.max(...finished);
   }
-  const bingSteps = tl.steps.filter((st) => st.step.kind === 'bing' && st.end <= t);
-  const citations = new Set(bingSteps.flatMap((st) => (st.step.kind === 'bing' ? st.step.citations : [])));
   return {
     calls: done.length,
     inflight,
@@ -128,14 +117,12 @@ export function metricsAt(tl: Timeline, sources: Source[], t: number): Metrics {
     dated: found.filter((s) => !!s.date).length,
     passages: found.filter((s) => s.kind !== 'image').length,
     apiMs,
-    cost: done.reduce((a, c) => a + callPrice(c.call.endpoint), 0) + (bingSteps.length * BING_PRICE_PER_1K) / 1000,
+    cost: done.reduce((a, c) => a + callPrice(c.call.endpoint), 0),
     byEndpoint,
-    bingTx: bingSteps.length,
-    citations: citations.size,
   };
 }
 
-/** Citas [n] visibles en un instante: las de los pasos de respuesta ya empezados (el número no depende del idioma). */
+/** Citations [n] visible at a given time: those in started answer steps (numbers are locale-independent). */
 export function citedAt(tl: Timeline, t: number): Set<number> {
   const out = new Set<number>();
   for (const st of tl.steps) {

@@ -7,24 +7,20 @@ import { useI18n, type UIKey } from '../i18n';
 import type { Settings } from '../lib/settings';
 import type { Timeline } from '../lib/timeline';
 import { ApiTab } from './tabs/ApiTab';
-import { CompareTab } from './tabs/CompareTab';
-import { CostTab } from './tabs/CostTab';
 import { EvidenceTab } from './tabs/EvidenceTab';
-import { FoundryTab } from './tabs/FoundryTab';
 import { LiveTab } from './tabs/LiveTab';
 
-export type TabId = 'evidence' | 'foundry' | 'compare' | 'cost' | 'api' | 'live';
-export const TAB_IDS: TabId[] = ['evidence', 'foundry', 'compare', 'cost', 'api', 'live'];
-const TAB_KEY: Record<TabId, UIKey> = { evidence: 'tabEvidence', foundry: 'tabFoundry', compare: 'tabCompare', cost: 'tabCost', api: 'tabApi', live: 'tabLive' };
+export type TabId = 'evidence' | 'api' | 'live';
+export const TAB_IDS: TabId[] = ['evidence', 'api', 'live'];
+const TAB_KEY: Record<TabId, UIKey> = { evidence: 'tabEvidence', api: 'tabApi', live: 'tabLive' };
 
-/** Fuente a resaltar en «Evidencias»; nonce permite repetir el resaltado de la misma fuente. */
+/** Source to highlight in Evidence; nonce allows highlighting the same source again. */
 export interface SourceFocus {
   id: string;
   nonce: number;
 }
 
-export const visibleTabs = (settings: Settings, scenario?: Scenario): TabId[] =>
-  TAB_IDS.filter((id) => (id !== 'cost' || settings.showCosts) && (id !== 'foundry' || !!scenario?.foundry));
+export const visibleTabs = (): TabId[] => TAB_IDS;
 
 interface Props {
   scenario: Scenario;
@@ -39,10 +35,10 @@ interface Props {
 
 export function BottomPanel({ scenario: s, variant: v, tl, elapsed, settings, tab: wanted, onTab, focus }: Props) {
   const { t } = useI18n();
-  const tabs = visibleTabs(settings, s);
+  const tabs = visibleTabs();
   const tab = tabs.includes(wanted) ? wanted : 'evidence';
 
-  // Navegación de pestañas con flechas, Inicio y Fin (patrón WAI-ARIA).
+  // Tab navigation with arrows, Home, and End (WAI-ARIA pattern).
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = tabs.indexOf(tab);
     const next =
@@ -58,17 +54,8 @@ export function BottomPanel({ scenario: s, variant: v, tl, elapsed, settings, ta
     case 'evidence':
       body = <EvidenceTab scenario={s} variant={v} tl={tl} elapsed={elapsed} focus={focus} />;
       break;
-    case 'foundry':
-      body = <FoundryTab key={s.id} scenario={s} />;
-      break;
-    case 'compare':
-      body = <CompareTab scenario={s} />;
-      break;
-    case 'cost':
-      body = <CostTab key={s.id} scenario={s} />;
-      break;
     case 'api':
-      body = <ApiTab key={`${s.id}:${v}`} scenario={s} variant={v} />;
+      body = <ApiTab key={s.id} scenario={s} />;
       break;
     case 'live':
       body = <LiveTab key={s.id} scenario={s} settings={settings} />;

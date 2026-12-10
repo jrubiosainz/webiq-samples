@@ -1,18 +1,18 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-// Caso 0 · En vivo: un LLM planifica las búsquedas, Web IQ consulta web, noticias, imágenes y vídeos
-// en paralelo y el LLM redacta una respuesta con citas [n]. El progreso se transmite como NDJSON.
-// Sin caché ni almacenamiento: los resultados solo viven mientras dura la petición.
+// Case 0 · Live: an LLM plans the searches, Web IQ queries web, news, images, and videos
+// in parallel, and the LLM drafts an answer with citations [n]. Progress is streamed as NDJSON.
+// No caching or storage: results exist only for the duration of the request.
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const LIVE_SOURCES = ['web', 'news', 'images', 'videos'];
 export const MAX_PROMPT = 500;
-/** USD por 1.000 llamadas (precios públicos de Web IQ). */
+/** USD per 1,000 calls (public Web IQ list prices). */
 const PRICE_PER_1K = { web: 7, news: 7, images: 7, videos: 7, browse: 1 };
-/** Máximo de texto visible por fuente (requisitos de visualización de Web IQ). */
+/** Maximum visible text per source (Web IQ display requirements). */
 const SNIPPET = 200;
-/** Cuántos resultados de cada tipo alimentan al modelo como fuentes numeradas. */
+/** Number of results of each type passed to the model as numbered sources. */
 const GROUND_TOP = { web: 6, news: 5, videos: 5, browse: 1 };
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+/i;
 const FRESHNESS = new Set(['day', 'week', 'month', 'year']);
@@ -20,7 +20,7 @@ const FRESHNESS = new Set(['day', 'week', 'month', 'year']);
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
-/** Solo URL https: el navegador las pinta como <img>, <a> o <iframe>. */
+/** Only HTTPS URLs: the browser renders them as <img>, <a>, or <iframe>. */
 const https = (v) => (str(v) && /^https:\/\//i.test(v.trim()) ? v.trim() : undefined);
 const clip = (s, n = SNIPPET) => {
   const t = str(s);
@@ -28,7 +28,7 @@ const clip = (s, n = SNIPPET) => {
 };
 const round = (ms) => Math.round(ms);
 
-/** IP del cliente. Detrás de App Service, X-Forwarded-For llega como «ip:puerto». */
+/** Client IP. Behind App Service, X-Forwarded-For includes "ip:port". */
 export function clientIp(req, trustProxy) {
   if (trustProxy) {
     const first = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
@@ -41,7 +41,7 @@ export function clientIp(req, trustProxy) {
   return req.socket?.remoteAddress ?? 'unknown';
 }
 
-/** Límite por IP y minuto, tope diario global y peticiones simultáneas. */
+/** Per-IP per-minute limit, global daily cap, and concurrent-request limit. */
 export function createLimiter({ perMinute = 6, dailyLimit = 200, maxConcurrent = 4, now = Date.now } = {}) {
   const hits = new Map();
   let day = '';
@@ -89,7 +89,7 @@ export function createLimiter({ perMinute = 6, dailyLimit = 200, maxConcurrent =
   };
 }
 
-/** Código de acceso de la demo: comparación en tiempo constante y bloqueo tras varios fallos. */
+/** Demo access code: constant-time comparison and lockout after repeated failures. */
 export function createCodeGuard({ code, now = Date.now, maxFails = 10, windowMs = 10 * 60_000 } = {}) {
   const secret = str(code);
   const digest = (s) => createHash('sha256').update(String(s)).digest();
@@ -117,7 +117,7 @@ export function createCodeGuard({ code, now = Date.now, maxFails = 10, windowMs 
   };
 }
 
-/** Resultados de Web IQ → elementos para pintar (texto ≤200 caracteres) + texto completo para el modelo. */
+/** Web IQ results → renderable items (text ≤200 characters) plus full text for the model. */
 export function normalizeLive(endpoint, data) {
   const d = data && typeof data === 'object' ? data : {};
   switch (endpoint) {
@@ -474,7 +474,7 @@ export function createLive(options) {
   return {
     needsCode: guard.required,
     remainingToday: () => limiter.remaining(),
-    /** Comprueba el código de acceso; si falla responde y devuelve false. */
+    /** Check the access code; respond and return false on failure. */
     authorize(req, res, fail) {
       const verdict = guard.check(clientIp(req, o.trustProxy), req.headers['x-demo-code']);
       if (verdict === 'ok') return true;

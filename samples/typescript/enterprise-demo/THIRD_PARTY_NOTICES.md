@@ -21,13 +21,8 @@ redistributing fonts. The MIT license does not apply to the font files.
 
 ## Trademarks and linked material
 
-Microsoft, Web IQ, Microsoft Foundry, Grounding with Bing Search, and named
-telecom providers are trademarks or services of their respective owners.
-Provider names identify research subjects, not customers, partners, or
-endorsements. No customer logos or branded profiles are bundled.
-
-Case 6 contracts, prices, and incidents are synthetic and not real offers by
-the named providers. Public news references are dated illustrative evidence;
-linked websites and short excerpts remain subject to their publishers' rights
-and terms. Live search results are supplied by the configured services and must
-be used according to their current terms.
+Microsoft and Web IQ are trademarks or services of their respective owners.
+No customer logos or customer-specific profiles are bundled. Scripted source
+references and excerpts are illustrative and remain subject to their
+publishers' rights and terms. Live search results are supplied by configured
+services and must be used according to their current terms.

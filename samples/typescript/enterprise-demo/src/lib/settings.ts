@@ -2,7 +2,7 @@
 // Licensed under the MIT License.
 
 import { CLIENTS, clientById } from '../data/clients';
-import type { BrandId, Lang, Variant } from '../data/types';
+import type { BrandId, Lang } from '../data/types';
 import { alpha, contrastRatio, contrastText, ensureContrastOn, mix, surfaceTokens } from './color';
 import { readStored, writeStored } from './storage';
 
@@ -33,7 +33,6 @@ export interface Settings {
   speed: number;
   autoplay: boolean;
   showDisclaimer: boolean;
-  defaultVariant: Variant;
   showCosts: boolean;
   sidebarCollapsed: boolean;
 }
@@ -89,14 +88,13 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: 1,
   autoplay: true,
   showDisclaimer: true,
-  defaultVariant: 'webiq',
   showCosts: true,
   sidebarCollapsed: false,
 };
 
 const KEY = 'webiq-demo-settings-v1';
 
-/** Velocidades de reproducción que ofrece la interfaz. */
+/** Playback speeds offered by the interface. */
 export const SPEEDS = [0.5, 1, 2, 4];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const BRAND_IDS = new Set<string>(CLIENTS.map((c) => c.id));
@@ -104,7 +102,7 @@ const BRAND_IDS = new Set<string>(CLIENTS.map((c) => c.id));
 const clampInt = (v: unknown, min: number, max: number, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
 
-/** Solo marcas conocidas y valores que cumplen `ok`: un fichero importado no puede romper la interfaz. */
+/** Accept only known brands and `ok` values so imported settings cannot break the interface. */
 function brandMap(v: unknown, ok: (x: string) => boolean): Partial<Record<BrandId, string>> {
   if (!v || typeof v !== 'object') return {};
   return Object.fromEntries(Object.entries(v).filter(([k, x]) => BRAND_IDS.has(k) && typeof x === 'string' && ok(x)));
@@ -118,7 +116,7 @@ function browserLang(): Lang {
   }
 }
 
-/** Sin ajustes guardados (o ilegibles, o sin localStorage) se arranca con los de serie en el idioma del navegador. */
+/** If settings are missing, unreadable, or localStorage is unavailable, use defaults in the browser language. */
 export function loadSettings(): Settings {
   const raw = readStored(KEY);
   if (raw) {
@@ -147,7 +145,6 @@ export function sanitizeSettings(input: unknown): Settings {
     version: 1,
     lang: s.lang === 'en' ? 'en' : 'es',
     activeClient: typeof s.activeClient === 'string' && BRAND_IDS.has(s.activeClient) ? s.activeClient : 'none',
-    defaultVariant: s.defaultVariant === 'bing' ? 'bing' : 'webiq',
     speed: SPEEDS.includes(s.speed as number) ? (s.speed as number) : DEFAULT_SETTINGS.speed,
     fontSize: clampInt(s.fontSize, 12, 18, DEFAULT_SETTINGS.fontSize),
     radius: clampInt(s.radius, 0, 18, DEFAULT_SETTINGS.radius),
@@ -176,7 +173,7 @@ export function fontFamily(s: Settings): string {
 
 export const monoFamily = (s: Settings): string => (MONO_FONTS.find((f) => f.id === s.fontMono) ?? MONO_FONTS[0]).family;
 
-/** Aplica el tema como variables CSS en :root. */
+/** Apply the theme as CSS variables on :root. */
 export function applyTheme(s: Settings): void {
   const root = document.documentElement;
   const { app, sidebar, panel, header, accent } = s.colors;
@@ -185,8 +182,8 @@ export function applyTheme(s: Settings): void {
   const H = surfaceTokens(header);
   const A = surfaceTokens(app);
   const away = (dark: boolean) => (dark ? '#FFFFFF' : '#000000');
-  // El texto de acento también aparece sobre --accent-soft (chips, pasos) y sobre filas elevadas o en hover.
-  // Con paneles de tono medio el tinte se atenúa lo justo para que ese texto pueda seguir llegando a 4,5:1.
+  // Accent text also appears on --accent-soft (chips and steps), raised rows, and hover states.
+  // On mid-tone panels, reduce the tint enough to keep that text at a 4.5:1 contrast ratio.
   let softAlpha = P.dark ? 0.22 : 0.12;
   while (softAlpha > 0 && contrastRatio(away(P.dark), mix(panel, accent, softAlpha)) < 4.5) softAlpha = Math.max(0, Math.round((softAlpha - 0.02) * 100) / 100);
   const accentSoft = mix(panel, accent, softAlpha);

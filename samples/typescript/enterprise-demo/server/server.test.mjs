@@ -11,7 +11,7 @@ import { CHAR_LIMIT, createApp, loadEnvFile, productionConfigError, trimContent 
 const KEY = 'test-key-123';
 const long = (n, ch = 'a') => ch.repeat(n);
 
-/** Petición HTTP con control total de cabeceras (fetch no deja fijar Host). */
+/** HTTP request with full header control (fetch does not allow setting Host). */
 function call(port, { method = 'GET', path = '/', headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const req = httpRequest({ host: '127.0.0.1', port, method, path, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
@@ -116,8 +116,6 @@ describe('servidor local', () => {
       model: null,
       needsCode: false,
       endpoints: ['web', 'news', 'images', 'videos', 'browse', 'auto'],
-      foundry: false,
-      foundryAgent: null,
     });
     expect(on.text).not.toContain(KEY);
     const off = await call(noKeyPort, { path: '/api/status' });

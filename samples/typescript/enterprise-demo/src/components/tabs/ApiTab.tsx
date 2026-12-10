@@ -3,24 +3,21 @@
 
 import { Info } from 'lucide-react';
 import { useState } from 'react';
-import type { Scenario, Source, Step, Variant } from '../../data/types';
+import type { Scenario } from '../../data/types';
 import { useI18n } from '../../i18n';
-import { variantCalls } from '../../lib/cost';
-import { bingResponsePreview, responsePreview } from '../../lib/response';
-import { SNIPPET_KINDS, bingCurlSnippet, mcpConfig, snippet, type SnippetKind } from '../../lib/snippets';
+import { responsePreview } from '../../lib/response';
+import { SNIPPET_KINDS, mcpConfig, snippet, type SnippetKind } from '../../lib/snippets';
 import { CodeBlock } from '../Copy';
 import { EndpointBadge } from '../Icon';
 
 const KIND_LABEL: Record<SnippetKind, string> = { curl: 'curl', python: 'Python', ts: 'TypeScript', mcp: 'MCP' };
 const json = (x: unknown) => JSON.stringify(x, null, 2);
 
-export function ApiTab({ scenario: s, variant: v }: { scenario: Scenario; variant: Variant }) {
+export function ApiTab({ scenario: s }: { scenario: Scenario }) {
   const { t, tl, lang } = useI18n();
-  const calls = variantCalls(s, 'webiq');
+  const calls = s.variants.webiq.steps.flatMap((step) => (step.kind === 'calls' ? step.calls : []));
   const [callId, setCallId] = useState(calls[0]?.id ?? '');
   const [kind, setKind] = useState<SnippetKind>('curl');
-
-  if (v === 'bing') return <BingApi scenario={s} />;
 
   const call = calls.find((c) => c.id === callId) ?? calls[0];
   if (!call) return null;
@@ -82,31 +79,6 @@ export function ApiTab({ scenario: s, variant: v }: { scenario: Scenario; varian
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function BingApi({ scenario: s }: { scenario: Scenario }) {
-  const { t, tl } = useI18n();
-  const v = s.variants.bing;
-  const find = <K extends Step['kind']>(k: K) => v.steps.find((st): st is Extract<Step, { kind: K }> => st.kind === k);
-  const user = find('user');
-  const bing = find('bing');
-  const answer = find('answer');
-  if (!user || !bing || !answer) return null;
-  const byId = new Map(s.sources.map((x) => [x.id, x]));
-  const cites = v.citations.map((id) => byId.get(id)).filter((x): x is Source => !!x);
-
-  return (
-    <div className="api-tab">
-      <p className="tab-intro">{t('bingApiIntro')}</p>
-      <div className="api-grid">
-        <CodeBlock code={bingCurlSnippet(tl(user.text), bing.config)} lang="bash" title={t('bingToolConfig')} />
-        <div className="api-response">
-          <CodeBlock code={json(bingResponsePreview(tl(answer.text), cites))} lang="json" title={t('bingResponse')} />
-          <p className="api-note">{t('bingDisplay')}</p>
-        </div>
-      </div>
     </div>
   );
 }

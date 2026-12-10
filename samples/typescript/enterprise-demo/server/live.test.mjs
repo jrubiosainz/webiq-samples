@@ -24,7 +24,7 @@ function call(port, { method = 'GET', path = '/', headers = {}, body } = {}) {
         try {
           json = JSON.parse(text);
         } catch {
-          /* NDJSON o texto */
+          /* NDJSON or text */
         }
         const events = text
           .split('\n')
@@ -396,8 +396,9 @@ describe('credenciales', () => {
     expect(await entra.headers()).toEqual({ authorization: 'Bearer e' });
 
     expect(llmFromEnv({})).toBeNull();
-    const llmKey = llmFromEnv({ LLM_ENDPOINT: 'https://x.cognitiveservices.azure.com/openai/v1/', LLM_API_KEY: 'lk' });
-    expect(llmKey).toMatchObject({ endpoint: 'https://x.cognitiveservices.azure.com/openai/v1', model: 'gpt-5.4-mini' });
+    expect(() => llmFromEnv({ LLM_ENDPOINT: 'https://x.cognitiveservices.azure.com/openai/v1/', LLM_API_KEY: 'lk' })).toThrow('LLM_MODEL is required');
+    const llmKey = llmFromEnv({ LLM_ENDPOINT: 'https://x.cognitiveservices.azure.com/openai/v1/', LLM_MODEL: 'my-deployment', LLM_API_KEY: 'lk' });
+    expect(llmKey).toMatchObject({ endpoint: 'https://x.cognitiveservices.azure.com/openai/v1', model: 'my-deployment' });
     expect(await llmKey.headers()).toEqual({ 'api-key': 'lk' });
   });
 });

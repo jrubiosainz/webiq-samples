@@ -9,17 +9,14 @@ import { readStored, writeStored } from './storage';
 export interface LiveStatus {
   ok: boolean;
   hasKey: boolean;
-  /** Cómo se autentica el servidor ante Web IQ: clave o token de Entra. */
+  /** How the server authenticates with Web IQ: API key or Entra token. */
   auth: 'key' | 'entra' | null;
-  /** Hay modelo para planificar y redactar la respuesta del caso 0. */
+  /** A model is configured to plan and draft the Case 0 answer. */
   llm: boolean;
   model: string | null;
-  /** El servidor pide código de acceso (demo publicada). */
+  /** The server requires an access code (published demo). */
   needsCode: boolean;
   endpoints: Endpoint[];
-  /** Caso 6: el servidor puede ejecutar el agente de Foundry. */
-  foundry: boolean;
-  foundryAgent: string | null;
 }
 
 export interface LiveResponse {
@@ -28,7 +25,7 @@ export interface LiveResponse {
   data: unknown;
 }
 
-/** null si el servidor local no responde (demo servida sin `npm run live`). */
+/** null when the local server does not respond (demo served without `npm run live`). */
 export async function getStatus(timeoutMs = 2500): Promise<LiveStatus | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -45,8 +42,6 @@ export async function getStatus(timeoutMs = 2500): Promise<LiveStatus | null> {
       model: typeof j.model === 'string' && j.model ? j.model : null,
       needsCode: !!j.needsCode,
       endpoints: (j.endpoints ?? []).filter((e): e is Endpoint => ENDPOINTS.includes(e as Endpoint)),
-      foundry: !!j.foundry,
-      foundryAgent: typeof j.foundryAgent === 'string' && j.foundryAgent ? j.foundryAgent : null,
     };
   } catch {
     return null;
@@ -65,14 +60,14 @@ export async function callLive(endpoint: Endpoint, body: unknown): Promise<LiveR
   try {
     j = await res.json();
   } catch {
-    /* respuesta sin JSON */
+    /* non-JSON response */
   }
   const o = (j ?? {}) as Partial<LiveResponse> & { error?: string };
   if (typeof o.status === 'number' && 'data' in o) return { status: o.status, latencyMs: Number(o.latencyMs) || 0, data: o.data };
   return { status: res.status, latencyMs: 0, data: j ?? { error: res.statusText } };
 }
 
-/** Sustituye «{client}» en todos los textos del cuerpo de un ejemplo. */
+/** Replace "{client}" in all example request-body strings. */
 export function fillPreset<T>(body: T, client: string): T {
   if (typeof body === 'string') return body.split('{client}').join(client) as T;
   if (Array.isArray(body)) return body.map((x) => fillPreset(x, client)) as T;
@@ -89,7 +84,7 @@ export interface LiveItem {
   crawledAt?: string;
   language?: string;
   content?: string;
-  /** Detalle propio del tipo: duración de un vídeo, tamaño de una imagen, tipo de evidencia… */
+  /** Type-specific details: video duration, image dimensions, evidence type, etc. */
   extra?: string;
 }
 
@@ -119,7 +114,7 @@ const EVIDENCE_KIND: Record<string, SourceKind> = {
   'structured/timeZone': 'timezone',
 };
 
-/** Convierte la respuesta de cualquier endpoint en una lista homogénea para pintarla. */
+/** Convert any endpoint response into a uniform list for rendering. */
 export function normalizeResults(endpoint: Endpoint, data: unknown): LiveItem[] {
   const d = (data && typeof data === 'object' ? data : {}) as R;
   switch (endpoint) {
@@ -139,7 +134,7 @@ export function normalizeResults(endpoint: Endpoint, data: unknown): LiveItem[] 
       return arr(d.imageResults).map((r) =>
         item('image', r, {
           url: str(r.hostPageUrl) ?? str(r.url) ?? '',
-          // `url` es el fichero de la imagen (a menudo un CDN): el medio es la página que la publica.
+          // `url` is the image file (often a CDN); the media page is the page that publishes it.
           publisher: str(r.domain) ?? hostOf(str(r.hostPageUrl) ?? str(r.url) ?? ''),
           content: str(r.caption),
           extra: typeof r.width === 'number' && typeof r.height === 'number' ? `${r.width}×${r.height}` : undefined,
@@ -177,7 +172,7 @@ export function codeHeader(): Record<string, string> {
   return c ? { 'x-demo-code': c } : {};
 }
 
-/** Los resultados vienen de la web: solo se enlazan o se pintan URL http(s). */
+/** Results come from the web: only link or render HTTP(S) URLs. */
 export const safeUrl = (u: string | undefined): string | undefined => (u && /^https?:\/\//i.test(u) ? u : undefined);
 
 export interface LiveTextItem {
@@ -185,7 +180,7 @@ export interface LiveTextItem {
   url: string;
   snippet?: string;
   date?: string;
-  /** Número [n] con el que la respuesta puede citarla. */
+  /** Citation number [n] that the answer may use. */
   ref?: number;
   /** news: medio. */
   source?: string;
@@ -276,7 +271,7 @@ export interface LiveRun {
   model: string | null;
   plan?: LivePlan;
   calls: Partial<Record<LiveEndpoint, LiveCall>>;
-  /** Orden de llegada de las llamadas (para pintar la línea de tiempo). */
+  /** Call arrival order (used to render the timeline). */
   order: LiveEndpoint[];
   answer: string;
   answerState: AnswerState;
@@ -300,7 +295,7 @@ export const newRun = (prompt: string, lang: Lang, sources: LiveSource[]): LiveR
   answerState: 'waiting',
 });
 
-/** Aplica un evento NDJSON al estado de la ejecución (puro: devuelve un objeto nuevo). */
+/** Apply an NDJSON event to the run state (pure: returns a new object). */
 export function applyLiveEvent(run: LiveRun, ev: LiveEvent): LiveRun {
   switch (ev.type) {
     case 'start':
@@ -348,7 +343,7 @@ export function applyLiveEvent(run: LiveRun, ev: LiveEvent): LiveRun {
   }
 }
 
-/** Fuentes citables [n] → elemento y endpoint de origen. */
+/** Citable sources [n] → item and originating endpoint. */
 export function liveRefs(run: Pick<LiveRun, 'calls' | 'order'>): Map<number, { endpoint: LiveEndpoint; item: LiveTextItem }> {
   const out = new Map<number, { endpoint: LiveEndpoint; item: LiveTextItem }>();
   for (const e of run.order) {
@@ -360,7 +355,7 @@ export function liveRefs(run: Pick<LiveRun, 'calls' | 'order'>): Map<number, { e
   return out;
 }
 
-/** Números [n] que aparecen en la respuesta, en orden de primera aparición. */
+/** [n] numbers in the response, ordered by first occurrence. */
 export function citedInText(text: string): number[] {
   const seen: number[] = [];
   for (const m of text.matchAll(/\[(\d+)\]/g)) {
@@ -370,7 +365,7 @@ export function citedInText(text: string): number[] {
   return seen;
 }
 
-/** Trocea un flujo NDJSON que llega en pedazos arbitrarios. */
+/** Split an NDJSON stream that arrives in arbitrary chunks. */
 export function lineSplitter() {
   let buf = '';
   return {
@@ -405,13 +400,13 @@ export async function httpError(res: Response): Promise<LiveHttpError> {
   try {
     j = (await res.json()) as typeof j;
   } catch {
-    /* sin JSON */
+    /* non-JSON */
   }
   const ra = Number(res.headers.get('retry-after'));
   return new LiveHttpError(res.status, j.errorCode ?? `HTTP ${res.status}`, j.userMessage ?? res.statusText, Number.isFinite(ra) && ra > 0 ? ra : undefined);
 }
 
-/** Comprueba un código de acceso sin gastar consultas. */
+/** Check an access code without using a query. */
 export async function verifyAccessCode(code: string): Promise<{ ok: true; remainingToday: number | null } | LiveHttpError> {
   const res = await fetch('/api/live/verify', { headers: { accept: 'application/json', 'x-demo-code': code.trim() } });
   if (!res.ok) return httpError(res);
@@ -419,7 +414,7 @@ export async function verifyAccessCode(code: string): Promise<{ ok: true; remain
   return { ok: true, remainingToday: typeof j.remainingToday === 'number' ? j.remainingToday : null };
 }
 
-/** Lanza la consulta y entrega cada evento según llega. Lanza LiveHttpError si el servidor la rechaza. */
+/** Start the query and yield each event as it arrives. Throw LiveHttpError if the server rejects it. */
 export async function askLive(
   input: { prompt: string; lang: Lang; sources: LiveSource[] },
   onEvent: (ev: LiveEvent) => void,

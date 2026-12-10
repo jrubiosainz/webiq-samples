@@ -22,8 +22,8 @@ export function luminance(hex: string): number {
 }
 
 /**
- * Oscuro = se lee mejor con texto blanco que con texto negro. El cruce está en luminancia ≈ 0,179;
- * con un umbral mayor, fondos medios (naranja, cian, verde de marca…) recibirían texto claro ilegible.
+ * Dark means white text has better contrast than black text. The crossover is at luminance ≈ 0.179;
+ * a higher threshold would make white text unreadable on mid-tone backgrounds such as orange, cyan, or brand green.
  */
 export const isDark = (hex: string): boolean => contrastRatio(hex, '#FFFFFF') > contrastRatio(hex, '#000000');
 
@@ -44,20 +44,20 @@ export function contrastRatio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** Texto sobre un color: blanco si cumple 4,5:1; si no, casi negro (oscurecido si hace falta). */
+/** Text on a color: white when it meets 4.5:1 contrast; otherwise near-black, darkened as needed. */
 export const contrastText = (bg: string): string => (contrastRatio(bg, '#FFFFFF') >= 4.5 ? '#FFFFFF' : ensureContrast('#111827', bg));
 
 /**
- * Aclara u oscurece fg hasta alcanzar el contraste mínimo sobre bg. Puede llegar al blanco o al negro puros,
- * así que con min ≤ 4,5 siempre lo consigue (el peor fondo da 4,58:1 con el extremo adecuado).
+ * Lighten or darken fg until it reaches the minimum contrast on bg. It can reach pure white or black,
+ * so a minimum of 4.5 or lower is always attainable (the worst background reaches 4.58:1 at the right extreme).
  */
 export function ensureContrast(fg: string, bg: string, min = 4.5): string {
   return ensureContrastOn(fg, [bg], isDark(bg) ? '#FFFFFF' : '#000000', min);
 }
 
 /**
- * Como ensureContrast, pero sobre varios fondos a la vez (base, elevado, hover…) y en una dirección fija.
- * Si ni el extremo alcanza el mínimo en todos, devuelve el extremo.
+ * Like ensureContrast, but across several backgrounds (base, raised, hover...) in a fixed direction.
+ * If neither extreme meets the minimum on every background, return the extreme.
  */
 export function ensureContrastOn(fg: string, bgs: string[], toward: string, min = 4.5): string {
   const worst = (c: string) => Math.min(...bgs.map((b) => contrastRatio(c, b)));
@@ -67,9 +67,9 @@ export function ensureContrastOn(fg: string, bgs: string[], toward: string, min 
 }
 
 /**
- * Paleta de texto y bordes legible sobre un fondo dado. Los textos se ajustan hasta 4,5:1 sobre el fondo,
- * su versión elevada y el estado hover, así que cualquier color que elija el usuario sigue siendo legible
- * (en los temas incluidos solo se oscurece un poco el texto tenue).
+ * Text and border palette that remains legible on a given background. Text is adjusted to 4.5:1 against
+ * the background, its raised variant, and hover state so user-selected colors remain accessible
+ * (included themes only darken muted text slightly).
  */
 export function surfaceTokens(bg: string) {
   const dark = isDark(bg);
@@ -78,8 +78,8 @@ export function surfaceTokens(bg: string) {
     const [ra, ha] = dark ? [0.05, 0.06] : [0.025, 0.045];
     return { raised: mix(bg, tint, ra), hovered: mix(bg, tint, ha), hover: alpha(tint, ha) };
   };
-  // Elevado y hover se separan del fondo hacia el color del texto. En tonos medios eso impediría llegar a 4,5:1
-  // incluso con blanco o negro puros, y entonces se separan hacia el lado contrario.
+  // Raised and hover colors move away from the background toward the text color. On mid-tones this can
+  // prevent 4.5:1 contrast even with pure white or black, so move them in the opposite direction instead.
   let L = layers(dark ? '#FFFFFF' : '#0F172A');
   if (Math.min(contrastRatio(toward, L.raised), contrastRatio(toward, L.hovered)) < 4.5) L = layers(dark ? '#000000' : '#FFFFFF');
   const fit = (fg: string) => ensureContrastOn(fg, [bg, L.raised, L.hovered], toward);
@@ -89,7 +89,7 @@ export function surfaceTokens(bg: string) {
     faint: fit(dark ? '#8C95A8' : '#6B7486'),
     border: dark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.10)',
     borderStrong: dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)',
-    /** Capa semitransparente de hover y el color que resulta sobre el fondo. */
+    /** Semitransparent hover layer and the resulting color on the background. */
     hover: L.hover,
     hovered: L.hovered,
     raised: L.raised,

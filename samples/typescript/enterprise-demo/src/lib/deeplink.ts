@@ -3,27 +3,26 @@
 
 import { CLIENTS } from '../data/clients';
 import { SCENARIOS } from '../data/scenarios';
-import type { BrandId, Lang, Variant } from '../data/types';
+import type { BrandId, Lang } from '../data/types';
 import { brandColors, THEME_PRESETS, type Settings } from './settings';
 
-/** Vista principal: un caso, el caso 0 en vivo, «Por qué Web IQ» o la guía de la demo. */
+/** Main view: a scenario, the live Case 0 playground, Why Web IQ, or the demo guide. */
 export type View = { kind: 'scenario'; id: string } | { kind: 'live' } | { kind: 'why' } | { kind: 'guide' };
 type PageKind = 'live' | 'why' | 'guide';
 const PAGES: PageKind[] = ['live', 'why', 'guide'];
 const isPage = (v: unknown): v is PageKind => PAGES.includes(v as PageKind);
 
 /**
- * Enlace profundo ya validado. Ejemplo:
- * ?scenario=2&variant=bing&tab=cost&t=end&lang=en&client=hospitality&theme=dark&view=why&settings=open
- * El caso 0 (consulta en vivo) se abre con ?scenario=0 o ?view=live.
- * Lo que no se reconoce se ignora (null) y la demo arranca con lo guardado.
+ * Validated deep link. Example:
+ * ?scenario=2&tab=api&t=end&lang=en&client=hospitality&theme=dark&view=why&settings=open
+ * Open the live Case 0 playground with ?scenario=0 or ?view=live.
+ * Unrecognized values are ignored (null), and the demo uses saved settings.
  */
 export interface DeepLink {
   scenario: string | null;
-  variant: Variant | null;
-  /** Se valida contra las pestañas visibles al pintar. */
+  /** Validated against the tabs visible at render time. */
   tab: string | null;
-  /** ms de guion o el final. */
+  /** Scripted milliseconds or the end. */
   seek: number | 'end' | undefined;
   lang: Lang | null;
   client: BrandId | 'none' | null;
@@ -32,7 +31,7 @@ export interface DeepLink {
   settingsOpen: boolean;
 }
 
-/** Número del caso (1-6) o su id. */
+/** Scenario number (1-5) or ID. */
 function scenarioFrom(v: string | null): string | null {
   if (!v) return null;
   if (/^\d+$/.test(v)) return SCENARIOS[Number(v) - 1]?.id ?? null;
@@ -42,7 +41,6 @@ function scenarioFrom(v: string | null): string | null {
 export function parseDeepLink(search: string): DeepLink {
   const p = new URLSearchParams(search);
   const t = p.get('t');
-  const variant = p.get('variant');
   const lang = p.get('lang');
   const client = p.get('client');
   const scenario = p.get('scenario');
@@ -50,7 +48,6 @@ export function parseDeepLink(search: string): DeepLink {
   const theme = p.get('theme');
   return {
     scenario: scenarioFrom(scenario),
-    variant: variant === 'webiq' || variant === 'bing' ? variant : null,
     tab: p.get('tab'),
     seek: t === 'end' ? 'end' : t && Number.isFinite(Number(t)) ? Number(t) : undefined,
     lang: lang === 'es' || lang === 'en' ? lang : null,
@@ -61,7 +58,7 @@ export function parseDeepLink(search: string): DeepLink {
   };
 }
 
-/** Idioma, cliente y tema del enlace sobre los ajustes guardados (el tema gana a los colores del cliente). */
+/** Link language, client, and theme override saved settings (theme takes precedence over client colors). */
 export function withDeepLink(s: Settings, link: DeepLink): Settings {
   let out = s;
   if (link.lang) out = { ...out, lang: link.lang };
@@ -72,7 +69,7 @@ export function withDeepLink(s: Settings, link: DeepLink): Settings {
   return out;
 }
 
-/** Vista inicial: la del enlace; si no, la última abierta; si no, el primer caso. */
+/** Initial view: from the link, then the last-opened view, then the first scenario. */
 export function startView(link: DeepLink, saved: string | null): View {
   if (link.scenario) return { kind: 'scenario', id: link.scenario };
   if (link.view) return { kind: link.view };

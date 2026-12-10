@@ -1,14 +1,14 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-// Credenciales del servidor: tokens de Entra ID con caché, sin dependencias.
-// Orden: identidad administrada de App Service → client secret → Azure CLI (solo desarrollo local).
+// Server credentials: cached Entra ID tokens, with no added dependencies.
+// Order: App Service managed identity → client secret → Azure CLI (local development only).
 import { execFile } from 'node:child_process';
 
 export const WEBIQ_RESOURCE = 'https://api.microsoft.ai';
 export const COGNITIVE_RESOURCE = 'https://cognitiveservices.azure.com';
 
-/** Renueva el token 5 minutos antes de que caduque. */
+/** Refresh the token five minutes before it expires. */
 const REFRESH_MARGIN_MS = 5 * 60_000;
 
 function cliToken(resource, timeoutMs) {
@@ -32,7 +32,7 @@ function cliToken(resource, timeoutMs) {
 }
 
 /**
- * Devuelve `() => Promise<string>` con un token Bearer para `resource`.
+ * Return `() => Promise<string>` with a Bearer token for `resource`.
  * opts: env, fetch, clientCredentials {tenantId, clientId, clientSecret}, cli (bool), now (tests), cliToken (tests).
  */
 export function tokenProvider(resource, opts = {}) {
@@ -90,7 +90,7 @@ export function tokenProvider(resource, opts = {}) {
   };
 }
 
-/** Cabeceras de autenticación para Web IQ a partir del entorno, o null si no hay credencial. */
+/** Build Web IQ authentication headers from the environment, or return null if no credentials are configured. */
 export function webiqAuthFromEnv(env = process.env, deps = {}) {
   const key = (env.WEBIQ_API_KEY ?? '').trim();
   if (key) return { mode: 'key', headers: async () => ({ 'x-apikey': key }), appId: null };
@@ -105,16 +105,17 @@ export function webiqAuthFromEnv(env = process.env, deps = {}) {
   return {
     mode: 'entra',
     headers: async () => ({ authorization: `Bearer ${await getToken()}` }),
-    // Solo con Entra ID: si el perfil tiene varias aplicaciones, Web IQ pide ?APPID=.
+    // Entra ID only: when the profile has multiple applications, Web IQ requires ?APPID=.
     appId: (env.WEBIQ_APPID ?? '').trim() || null,
   };
 }
 
-/** Modelo para planificar y redactar la respuesta del Caso 0, o null si no está configurado. */
+/** Model for planning and drafting the Case 0 answer, or null when not configured. */
 export function llmFromEnv(env = process.env, deps = {}) {
   const endpoint = (env.LLM_ENDPOINT ?? '').trim().replace(/\/+$/, '');
   if (!endpoint) return null;
-  const model = (env.LLM_MODEL ?? '').trim() || 'gpt-5.4-mini';
+  const model = (env.LLM_MODEL ?? '').trim();
+  if (!model) throw new Error('LLM_MODEL is required when LLM_ENDPOINT is configured.');
   const key = (env.LLM_API_KEY ?? '').trim();
   if (key) return { endpoint, model, headers: async () => ({ 'api-key': key }) };
   const getToken = tokenProvider(COGNITIVE_RESOURCE, { ...deps, env });

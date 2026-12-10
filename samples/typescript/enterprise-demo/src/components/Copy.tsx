@@ -40,7 +40,7 @@ interface CodeProps {
   className?: string;
 }
 
-/** Bloque de código con resaltado ligero y botón de copiar. */
+/** Code block with lightweight syntax highlighting and a copy button. */
 export function CodeBlock({ code, lang, title, className = '' }: CodeProps) {
   const lines = highlight(code, lang);
   return (

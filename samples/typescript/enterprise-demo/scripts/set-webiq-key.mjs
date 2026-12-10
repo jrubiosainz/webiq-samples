@@ -1,9 +1,9 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-// Configura la clave de Web IQ sin que aparezca en pantalla ni en el historial:
-// la pide oculta (o la lee de stdin), la valida con una búsqueda real, la guarda en .env
-// y la carga en la Web App de Azure. Uso: npm run set-key [-- --local] [-- --no-check]
+// Configure the Web IQ key without displaying it or adding it to shell history:
+// prompt for it securely (or read stdin), validate it with a real search, save it in .env,
+// and upload it to the Azure Web App. Usage: npm run set-key [-- --local] [-- --no-check]
 import { execFile } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,7 +29,7 @@ export function missingAzureTarget(target = azureTargetFromEnv()) {
   ].filter(Boolean);
 }
 
-/** Sustituye (o añade) `name=value` en el texto de un .env, sin tocar el resto de líneas. */
+/** Replace or append `name=value` in .env text without changing other lines. */
 export function upsertEnv(text, name, value) {
   const lines = text.length ? text.replace(/\r?\n$/, '').split(/\r?\n/) : [];
   const re = new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=`);
@@ -39,7 +39,7 @@ export function upsertEnv(text, name, value) {
   return `${lines.join('\n')}\n`;
 }
 
-/** Limpia lo pegado: secuencias de pegado entre corchetes, espacios y comillas. */
+/** Clean pasted input: bracketed paste sequences, whitespace, and quotes. */
 export function cleanKey(raw) {
   let k = String(raw ?? '')
     .replace(/\x1b\[20[01]~/g, '')
@@ -92,7 +92,7 @@ async function readStdin() {
   return text;
 }
 
-/** Una búsqueda mínima (≈0,007 $) para comprobar que la clave funciona antes de guardarla. */
+/** A minimal search (about $0.007) to verify the key before saving it. */
 export async function checkKey(key, { baseUrl = 'https://api.microsoft.ai/v3', fetch = globalThis.fetch } = {}) {
   const t0 = Date.now();
   let r;
@@ -120,7 +120,7 @@ function az(args, timeoutMs = 180_000) {
   });
 }
 
-/** Carga la clave en App Service mediante un fichero temporal 0600 (no aparece en la línea de comandos). */
+/** Upload the key to App Service via a temporary 0600 file (it does not appear on the command line). */
 async function pushToAzure(key) {
   const azure = azureTargetFromEnv();
   const dir = mkdtempSync(join(tmpdir(), 'webiq-key-'));
@@ -148,7 +148,7 @@ async function waitForPublished(url, timeoutMs = 240_000) {
       const j = await r.json();
       if (j?.hasKey) return true;
     } catch {
-      // La web se reinicia al cambiar la configuración: reintenta.
+      // The app restarts when configuration changes; retry.
     }
     await new Promise((r) => setTimeout(r, 5_000));
   }

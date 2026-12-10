@@ -6,7 +6,7 @@ import { hostOf } from './format';
 
 type Json = Record<string, unknown>;
 
-/** traceId estable (32 hex) a partir del id de la llamada: la vista previa no cambia entre renders. */
+/** Stable 32-character hex traceId from the call ID, so previews do not change between renders. */
 export function traceIdFor(seed: string): string {
   let out = '';
   let h = 0x811c9dc5;
@@ -19,10 +19,9 @@ export function traceIdFor(seed: string): string {
   }
   return out.slice(0, 32);
 }
-
 const byId = (s: Scenario, ids: string[]): Source[] => ids.map((id) => s.sources.find((x) => x.id === id)).filter((x): x is Source => !!x);
 
-// Sin `domain`: la API solo lo devuelve a usuarios de China con redirección de URL.
+// Omit `domain`: the API only returns it to users in China with URL redirection.
 const base = (x: Source): Json => ({ title: x.title, url: x.url });
 
 const dates = (x: Source): Json => ({
@@ -73,7 +72,6 @@ const AUTO_TYPE: Record<SourceKind, string> = {
   video: 'media/video',
   weather: 'structured/weather',
   timezone: 'structured/timeZone',
-  doc: 'text',
 };
 
 const CONTENT_SOURCE: Record<SourceKind, string> = {
@@ -84,7 +82,6 @@ const CONTENT_SOURCE: Record<SourceKind, string> = {
   video: 'videos',
   weather: 'weather',
   timezone: 'timezone',
-  doc: 'web',
 };
 
 function autoEvidence(x: Source, lang: Lang, structuredNote: string): Json {
@@ -99,8 +96,8 @@ function autoEvidence(x: Source, lang: Lang, structuredNote: string): Json {
 }
 
 /**
- * Respuesta con la forma real de cada endpoint, rellenada con los datos ficticios del caso.
- * Se omiten campos opcionales que la demo no usa (querySignals, thumbnails…).
+ * Response in the real shape for each endpoint, populated with the scenario's fictional data.
+ * Omit optional fields that the demo does not use (querySignals, thumbnails, etc.).
  */
 export function responsePreview(s: Scenario, c: WebIQCall, lang: Lang, structuredNote: string): Json {
   const traceId = traceIdFor(`${s.id}:${c.id}`);
@@ -122,28 +119,4 @@ export function responsePreview(s: Scenario, c: WebIQCall, lang: Lang, structure
     case 'auto':
       return { results: items.map((x) => autoEvidence(x, lang, structuredNote)), traceId };
   }
-}
-
-/**
- * Mensaje final de la Responses API de Foundry con la herramienta bing_grounding:
- * el texto del modelo y anotaciones url_citation (forma documentada en «Expected output»).
- */
-export function bingResponsePreview(text: string, citations: Source[]): Json {
-  const annotations = citations.map((x, i) => {
-    const marker = `[${i + 1}]`;
-    const at = text.indexOf(marker);
-    const start = at >= 0 ? at : text.length;
-    return { type: 'url_citation', url: x.url, title: x.title, start_index: start, end_index: start + (at >= 0 ? marker.length : 0) };
-  });
-  return {
-    id: `resp_${traceIdFor(text).slice(0, 12)}`,
-    status: 'completed',
-    output: [
-      {
-        type: 'message',
-        role: 'assistant',
-        content: [{ type: 'output_text', text, annotations }],
-      },
-    ],
-  };
 }

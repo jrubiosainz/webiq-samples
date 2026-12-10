@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-/** localStorage puede no existir o lanzar SecurityError (cookies bloqueadas): la demo funciona igual sin recordar nada. */
+/** localStorage may be unavailable or throw SecurityError (blocked cookies); the demo still works without saved settings. */
 export function readStored(key: string): string | null {
   try {
     return localStorage.getItem(key);

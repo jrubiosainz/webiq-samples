@@ -13,8 +13,8 @@ describe('set-webiq-key', () => {
   });
 
   it('sustituye la clave existente sin tocar el resto', () => {
-    const env = '# comentario\nWEBIQ_API_KEY=\nLLM_MODEL=gpt-5.4-mini\n';
-    expect(upsertEnv(env, 'WEBIQ_API_KEY', 'abc')).toBe('# comentario\nWEBIQ_API_KEY=abc\nLLM_MODEL=gpt-5.4-mini\n');
+    const env = '# comment\nWEBIQ_API_KEY=\nLLM_MODEL=example-deployment\n';
+    expect(upsertEnv(env, 'WEBIQ_API_KEY', 'abc')).toBe('# comment\nWEBIQ_API_KEY=abc\nLLM_MODEL=example-deployment\n');
     expect(upsertEnv('export WEBIQ_API_KEY=old', 'WEBIQ_API_KEY', 'new')).toBe('WEBIQ_API_KEY=new\n');
   });
 

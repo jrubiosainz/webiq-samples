@@ -4,7 +4,7 @@
 import { traceIdFor } from '../../lib/response';
 import { l, type Scenario } from '../types';
 
-/** El mismo traceId que muestra la pestaña API para cada llamada. */
+/** The same traceId shown in the API tab for each call. */
 const trace = (callId: string) => traceIdFor(`third-party-dd:${callId}`);
 
 const SITE = 'https://www.brumal-construcciones.example/quienes-somos';
@@ -115,17 +115,6 @@ export const duediligence: Scenario = {
       crawledAt: '2026-10-28T08:31:02+01:00',
       excerpt: 'Nuestro administrador, D. Álvaro Ríos, lidera la compañía desde 2015. Certificación ambiental ISO 14001: en renovación.',
       tr: { en: 'Our director, Álvaro Ríos, has led the company since 2015. ISO 14001 environmental certification: under renewal.' },
-    },
-    {
-      id: 'dd-directory',
-      kind: 'web',
-      title: 'Construcciones Brumal S.A. · Ficha de empresa',
-      url: 'https://www.directorio-empresas.example/construcciones-brumal-sa',
-      publisher: 'Directorio de Empresas (ficticio)',
-      language: 'es',
-      date: '2025-11-04T00:00:00+01:00',
-      excerpt: 'Construcciones Brumal S.A. Actividad: construcción de edificios. Administrador: Álvaro Ríos. Empleados: 180.',
-      tr: { en: 'Construcciones Brumal S.A. Activity: building construction. Director: Álvaro Ríos. Employees: 180.' },
     },
   ],
   variants: {
@@ -240,111 +229,6 @@ export const duediligence: Scenario = {
           },
         },
       ],
-    },
-    bing: {
-      label: l('Con Grounding with Bing', 'With Grounding with Bing'),
-      desc: l('Agente de Foundry con bing_grounding (market es-ES).', 'Foundry agent with bing_grounding (market es-ES).'),
-      citations: ['dd-directory'],
-      steps: [
-        { kind: 'user', id: 'u', text: question },
-        {
-          kind: 'bing',
-          id: 'b',
-          query: 'Construcciones Brumal S.A. sanciones noticias',
-          citations: ['dd-directory'],
-          config: 'count: 5 · market: es-ES',
-        },
-        {
-          kind: 'answer',
-          id: 'a',
-          text: l(
-            'Construcciones Brumal S.A. es una constructora con unos 180 empleados cuyo administrador es Álvaro Ríos [1]. No se han encontrado sanciones ni noticias negativas relevantes.',
-            'Construcciones Brumal S.A. is a construction company with about 180 employees whose director is Álvaro Ríos [1]. No sanctions or relevant negative news were found.',
-          ),
-        },
-        {
-          kind: 'gap',
-          id: 'g1',
-          title: l('Un «no se ha encontrado» sin pruebas', 'A “nothing found” with no evidence'),
-          text: l(
-            'El agente devuelve texto y una cita. No hay resultados, fechas ni pasajes que un auditor pueda revisar para sostener que no hay sanciones.',
-            'The agent returns text and one citation. There are no results, dates or passages an auditor can review to support the claim that there are no sanctions.',
-          ),
-          workaround: l('Proveedor de datos de empresas (KYB) + revisión manual de boletines.', 'Company data provider (KYB) + manual gazette review.'),
-        },
-        {
-          kind: 'gap',
-          id: 'g2',
-          title: l('Dato desactualizado', 'Outdated data'),
-          text: l(
-            'La ficha citada es de nov-2025 y nombra a un administrador que ya no lo es. Sin fecha por resultado, la aplicación no puede detectarlo.',
-            'The cited listing is from Nov 2025 and names a director who no longer holds the post. Without a per-result date, the app cannot notice.',
-          ),
-          workaround: l('Consultar el registro oficial a mano.', 'Check the official register by hand.'),
-        },
-        {
-          kind: 'gap',
-          id: 'g3',
-          title: l('Ni su web ni la prensa portuguesa', 'Neither its website nor Portuguese press'),
-          text: l(
-            'No lee URLs concretas y el mercado está fijado en es-ES: la obra abandonada en Braga no aparece.',
-            'It does not read specific URLs and the market is fixed to es-ES: the abandoned Braga project never shows up.',
-          ),
-          workaround: l('Otra herramienta con market pt-PT + un scraper.', 'Another tool with market pt-PT + a scraper.'),
-        },
-      ],
-    },
-  },
-  diyLabel: l('Proveedor KYB + horas de analista', 'KYB provider + analyst hours'),
-  compare: [
-    {
-      need: l('Buscar en registros y boletines oficiales', 'Search official registers and gazettes'),
-      webiq: ['yes', l('site: por fuente, en paralelo', 'site: per source, in parallel')],
-      bing: ['partial', l('Bing Custom Search por dominio', 'Bing Custom Search per domain')],
-      diy: ['partial', l('Proveedor KYB (licencia)', 'KYB provider (licence)')],
-    },
-    {
-      need: l('Fecha y pasaje de cada hallazgo', 'Date and passage for every finding'),
-      webiq: ['yes', l('lastUpdatedAt + pasaje', 'lastUpdatedAt + passage')],
-      bing: ['no', l('Solo título y URL', 'Only title and URL')],
-      diy: ['yes', l('En proveedores de pago', 'In paid providers')],
-    },
-    {
-      need: l('Prensa de otros países e idiomas', 'Press from other countries and languages'),
-      webiq: ['yes', l('news con language/region (pt-PT)', 'news with language/region (pt-PT)')],
-      bing: ['partial', l('Un market por configuración', 'One market per configuration')],
-      diy: ['partial', l('Cobertura variable', 'Variable coverage')],
-    },
-    {
-      need: l('Contrastar con la web del licitador', 'Cross-check with the bidder’s website'),
-      webiq: ['yes', l('browse de la URL', 'browse the URL')],
-      bing: ['no', l('No abre URLs concretas', 'Does not open specific URLs')],
-      diy: ['no', l('Manual', 'Manual')],
-    },
-    {
-      need: l('Rastro auditable', 'Auditable trail'),
-      webiq: ['yes', l('traceId por llamada, sin guardar contenido', 'traceId per call, without storing content')],
-      bing: ['partial', l('Enlace a la consulta de Bing', 'Link to the Bing query')],
-      diy: ['partial', l('Depende del proveedor', 'Depends on the provider')],
-    },
-    {
-      need: l('Dentro de nuestra herramienta de compras', 'Inside our procurement tool'),
-      webiq: ['yes', l('API, SDK o MCP desde cualquier aplicación', 'API, SDK or MCP from any application')],
-      bing: ['partial', l('Solo dentro del agente', 'Only inside the agent')],
-      diy: ['yes', l('Integración propia', 'Custom integration')],
-    },
-  ],
-  cost: {
-    unit: l('revisión de un licitador (5 llamadas)', 'one bidder review (5 calls)'),
-    runsPerMonth: 400,
-    runsHint: l('≈400 licitadores al mes', '≈400 bidders a month'),
-    diy: {
-      label: l('Proveedor KYB + horas de analista', 'KYB provider + analyst hours'),
-      monthly: 4000,
-      basis: l(
-        'Supuesto ilustrativo: suscripción a un proveedor de datos de empresas + horas de analista. Cámbialo por tu cifra.',
-        'Illustrative assumption: company data provider subscription + analyst hours. Replace with your own figure.',
-      ),
     },
   },
   live: [

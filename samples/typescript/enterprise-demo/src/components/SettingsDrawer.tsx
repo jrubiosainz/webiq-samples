@@ -5,7 +5,6 @@ import { Download, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CLIENTS } from '../data/clients';
 import type { BrandId } from '../data/types';
-import { VARIANTS } from '../data/types';
 import { useI18n, type UIKey } from '../i18n';
 import { readLogoFile, useLogoSrc } from '../lib/logos';
 import {
@@ -335,16 +334,6 @@ export function SettingsDrawer({ settings: s, onChange, onClose, saveError }: Pr
                   {t('showCosts')}
                 </Toggle>
               </div>
-              <div className="field">
-                <span className="field-label">{t('defaultVariant')}</span>
-                <div className="segmented" role="group" aria-label={t('defaultVariant')}>
-                  {VARIANTS.map((v) => (
-                    <button key={v} type="button" className={s.defaultVariant === v ? 'on' : ''} aria-pressed={s.defaultVariant === v} onClick={() => onChange({ ...s, defaultVariant: v })}>
-                      {v === 'webiq' ? 'Web IQ' : 'Grounding with Bing'}
-                    </button>
-                  ))}
-                </div>
-              </div>
               <div className="field row-actions">
                 <button
                   type="button"
@@ -372,7 +361,7 @@ export function SettingsDrawer({ settings: s, onChange, onClose, saveError }: Pr
                     try {
                       onChange(sanitizeSettings(JSON.parse(await f.text())));
                     } catch {
-                      /* fichero no válido: se ignora */
+                      /* Ignore invalid files. */
                     }
                     e.target.value = '';
                   }}

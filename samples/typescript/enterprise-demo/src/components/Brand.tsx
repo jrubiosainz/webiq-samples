@@ -7,7 +7,7 @@ import { contrastText } from '../lib/color';
 import { useLogoSrc } from '../lib/logos';
 import { clientAccent, clientName, type Settings } from '../lib/settings';
 
-/** Marca de la demo: un globo con un destello, sobre el color de acento. */
+/** Demo mark: a globe with a sparkle on the accent color. */
 export function WebIQMark({ size = 30 }: { size?: number }) {
   return (
     <span className="webiq-mark" style={{ width: size, height: size }} aria-hidden="true">
@@ -30,7 +30,7 @@ interface LogoProps {
   className?: string;
 }
 
-/** Logo del cliente: subido → public/logos → monograma con el color de marca. */
+/** Client logo: uploaded image → public/logos → monogram in the brand color. */
 export function ClientLogo({ id, settings, height = 24, withName = false, className = '' }: LogoProps) {
   const { src } = useLogoSrc(id, settings.logos[id]);
   const name = clientName(settings, id);

@@ -2,7 +2,7 @@
 // Licensed under the MIT License.
 
 export type CodeLang = 'json' | 'bash' | 'python' | 'ts';
-/** [texto, clase de token] → clase CSS tk-<clase>. */
+/** [text, token class] → CSS class tk-<class>. */
 export type Tok = [string, string | null];
 
 type Rule = [RegExp, string];
@@ -61,8 +61,8 @@ function tokenize(code: string, rules: Rule[]): Tok[] {
 }
 
 /**
- * curl: el cuerpo entre comillas simples se resalta como JSON (también los tramos entre variables '$VAR').
- * Un apóstrofo escapado ('\'') no corta la cadena: si no, el resto del cuerpo se colorearía al revés.
+ * curl: highlight the body in single quotes as JSON (including sections between '$VAR' variables).
+ * An escaped apostrophe ('\'') does not end the string; otherwise the rest of the body would be highlighted incorrectly.
  */
 function tokenizeBash(code: string): Tok[] {
   const re = /(#[^\n]*)|('[^']*'(?:\\''[^']*')*)|("(?:[^"\\\n]|\\.)*")|(\$[A-Za-z_]\w*)|((?<=\s)--?[A-Za-z][\w-]*)|\b(curl|npm|az|cp|node)\b/g;
@@ -85,7 +85,7 @@ function tokenizeBash(code: string): Tok[] {
   return toks;
 }
 
-/** Tokens agrupados por línea. */
+/** Tokens grouped by line. */
 export function highlight(code: string, lang: CodeLang): Tok[][] {
   const toks = lang === 'bash' ? tokenizeBash(code) : tokenize(code, RULES[lang]);
   const lines: Tok[][] = [[]];

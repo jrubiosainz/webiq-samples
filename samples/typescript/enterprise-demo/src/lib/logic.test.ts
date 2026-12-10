@@ -6,12 +6,12 @@ import { CLIENTS } from '../data/clients';
 import { SCENARIOS } from '../data/scenarios';
 import { contrastRatio, contrastText, ensureContrast, ensureContrastOn, hexToRgb, mix, surfaceTokens } from './color';
 import { fmtDate, fmtTime, hostOf, shortTrace, clockSeconds, fmtClock, fmtCompact } from './format';
-import { fmtInt, monthlyCost, parseRetryAfter, runCost, variantCalls } from './cost';
+import { fmtInt, parseRetryAfter, WEBIQ_PRICE_PER_1K } from './cost';
 import { buildTimeline, citedAt, metricsAt, progress } from './timeline';
 import { parseDeepLink, startView, withDeepLink } from './deeplink';
 import { readStored, writeStored } from './storage';
 import { DEFAULT_SETTINGS, THEME_PRESETS, applyTheme, brandColors, clientAccent, clientName, fontFamily, monoFamily, sanitizeSettings } from './settings';
-import { bingResponsePreview, responsePreview, traceIdFor } from './response';
+import { responsePreview, traceIdFor } from './response';
 import {
   LiveHttpError,
   applyLiveEvent,
@@ -29,7 +29,7 @@ import {
   type LiveEvent,
 } from './live';
 import { balanceMarks } from '../components/Rich';
-import { API_BASE, MCP_URL, bingCurlSnippet, bingTool, curlSnippet, mcpConfig, parseBingConfig, pythonSnippet, snippet, tsSnippet } from './snippets';
+import { API_BASE, MCP_URL, curlSnippet, mcpConfig, pythonSnippet, snippet, tsSnippet } from './snippets';
 import { highlight } from './highlight';
 
 afterEach(() => {
@@ -76,14 +76,11 @@ describe('formato y coste', () => {
     expect(fmtInt(1234.6, 'en')).toBe('1,235');
   });
 
-  it('calcula precios, cobertura y reintentos para los seis casos', () => {
-    expect(SCENARIOS).toHaveLength(6);
+  it('checks published endpoint prices and retry delays', () => {
+    expect(SCENARIOS).toHaveLength(5);
+    expect(WEBIQ_PRICE_PER_1K.auto).toBe(8);
     for (const scenario of SCENARIOS) {
-      const cost = runCost(scenario);
-      expect(cost.calls).toBe(variantCalls(scenario).length);
-      expect(cost.webiq).toBeGreaterThan(0);
-      expect(cost.bingTx + cost.uncovered).toBe(cost.calls);
-      expect(monthlyCost(scenario, 100, 500).runs).toBe(100);
+      expect(scenario.variants.webiq.steps.flatMap((step) => (step.kind === 'calls' ? step.calls : [])).length).toBeGreaterThan(0);
     }
     expect(parseRetryAfter('2s')).toBe(2000);
     expect(parseRetryAfter('1.5 s')).toBe(1500);
@@ -97,7 +94,7 @@ describe('reproducción y enlaces profundos', () => {
       const tl = buildTimeline(scenario, 'webiq');
       expect(tl.total).toBeGreaterThan(0);
       expect(tl.steps.length).toBeGreaterThan(0);
-      expect(tl.calls.length).toBe(runCost(scenario).calls);
+      expect(tl.calls.length).toBe(scenario.variants.webiq.steps.flatMap((step) => (step.kind === 'calls' ? step.calls : [])).length);
       const end = metricsAt(tl, scenario.sources, tl.total);
       expect(end.calls).toBe(tl.calls.length);
       expect(end.apiMs).toBeGreaterThan(0);
@@ -109,9 +106,8 @@ describe('reproducción y enlaces profundos', () => {
   });
 
   it('valida parámetros de URL y conserva la prioridad de escenario', () => {
-    const link = parseDeepLink('?scenario=2&variant=bing&lang=en&client=hospitality&theme=dark&view=why&settings=open&t=end');
+    const link = parseDeepLink('?scenario=2&lang=en&client=hospitality&theme=dark&view=why&settings=open&t=end');
     expect(link.scenario).toBe(SCENARIOS[1].id);
-    expect(link.variant).toBe('bing');
     expect(link.seek).toBe('end');
     expect(link.settingsOpen).toBe(true);
     expect(startView(link, null)).toEqual({ kind: 'scenario', id: SCENARIOS[1].id });
@@ -122,7 +118,7 @@ describe('reproducción y enlaces profundos', () => {
     expect(startView(parseDeepLink(''), JSON.stringify({ kind: 'live' }))).toEqual({ kind: 'live' });
     expect(startView(parseDeepLink(''), JSON.stringify({ kind: 'nope' }))).toEqual({ kind: 'scenario', id: SCENARIOS[0].id });
     expect(startView(parseDeepLink(''), '{bad')).toEqual({ kind: 'scenario', id: SCENARIOS[0].id });
-    expect(parseDeepLink('?scenario=99&variant=no&lang=xx').scenario).toBeNull();
+    expect(parseDeepLink('?scenario=99&lang=xx').scenario).toBeNull();
   });
 
   it('aplica cliente e idioma sin mutar ajustes y permite sobreescribir marca con tema', () => {
@@ -209,18 +205,14 @@ describe('ajustes, persistencia y tema', () => {
 });
 
 describe('respuestas y modo en vivo', () => {
-  it('crea vistas previas deterministas y citas de Bing', () => {
+  it('creates deterministic Web IQ response previews', () => {
     const scenario = SCENARIOS[0];
-    const call = variantCalls(scenario)[0];
+    const call = scenario.variants.webiq.steps.flatMap((step) => (step.kind === 'calls' ? step.calls : []))[0];
     const preview = responsePreview(scenario, call, 'es', 'Dato estructurado');
     expect(traceIdFor('seed')).toMatch(/^[a-f0-9]{32}$/);
     expect(traceIdFor('seed')).toBe(traceIdFor('seed'));
     expect(preview).not.toHaveProperty('domain');
     if (call.endpoint === 'web') expect(preview).toHaveProperty('webResults');
-    const bing = bingResponsePreview('Resultado [1]', scenario.sources.slice(0, 1));
-    const content = (bing.output as { content: { text: string; annotations: { start_index: number }[] }[] }[])[0].content[0];
-    expect(content.annotations[0].start_index).toBe(10);
-    expect(content.text).toBe('Resultado [1]');
   });
 
   it('normaliza evidencias y rellena presets sin alterar la entrada', () => {
@@ -236,7 +228,7 @@ describe('respuestas y modo en vivo', () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true, hasKey: true, endpoints: ['web', 'invalid'] }) })
       .mockResolvedValueOnce({ status: 200, json: async () => ({ status: 201, latencyMs: '12', data: { ok: true } }) }));
-    expect(await getStatus()).toEqual({ ok: true, hasKey: true, auth: null, llm: false, model: null, needsCode: false, endpoints: ['web'], foundry: false, foundryAgent: null });
+    expect(await getStatus()).toEqual({ ok: true, hasKey: true, auth: null, llm: false, model: null, needsCode: false, endpoints: ['web'] });
     expect(await callLive('web', { query: 'hello' })).toEqual({ status: 201, latencyMs: 12, data: { ok: true } });
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     expect(await getStatus()).toBeNull();
@@ -244,7 +236,7 @@ describe('respuestas y modo en vivo', () => {
 });
 
 describe('fragmentos y resaltado de código', () => {
-  it('genera solicitudes curl, Python, TypeScript, MCP y Grounding with Bing', () => {
+  it('generates Web IQ curl, Python, TypeScript and MCP examples', () => {
     const body = { query: 'clima', maxResults: 3 };
     expect(curlSnippet('web', body)).toContain(`${API_BASE}/search/web`);
     expect(pythonSnippet('web', body)).toContain('client.web.search(');
@@ -252,10 +244,6 @@ describe('fragmentos y resaltado de código', () => {
     expect(snippet('curl', 'web', body)).toBe(curlSnippet('web', body));
     expect(MCP_URL).toBe(`${API_BASE}/mcp`);
     expect(JSON.parse(mcpConfig()).mcpServers['WebIQ-MCP'].url).toBe(MCP_URL);
-    expect(parseBingConfig('count: 5 · market: es-ES · invalid · blank:')).toEqual({ count: 5, market: 'es-ES' });
-    expect(bingTool('count: 5').type).toBe('bing_grounding');
-    expect(bingCurlSnippet('$HOME $(whoami)', 'count: 5')).toContain('$HOME $(whoami)');
-    expect(bingCurlSnippet('$HOME $(whoami)', 'count: 5')).toContain("'$FOUNDRY_MODEL_DEPLOYMENT_NAME'");
   });
 
   it('resalta JSON y comandos sin producir tokens vacíos', () => {
@@ -276,7 +264,7 @@ describe('caso 0 · en vivo', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const events: LiveEvent[] = [
-    { type: 'start', sources: ['web', 'videos'], llm: true, model: 'gpt-5.4-mini', auth: 'key' },
+    { type: 'start', sources: ['web', 'videos'], llm: true, model: 'example-deployment', auth: 'key' },
     { type: 'plan', at: 900, planner: 'llm', language: 'es', region: 'ES', queries: { web: 'clásico', videos: 'clásico resumen' }, freshness: 'week' },
     { type: 'call', at: 910, endpoint: 'videos', request: { query: 'clásico resumen' } },
     { type: 'call', at: 912, endpoint: 'web', request: { query: 'clásico' } },
@@ -295,7 +283,7 @@ describe('caso 0 · en vivo', () => {
     expect(start.answer).toBe('');
     expect(start.calls).toEqual({});
     expect(run.sources).toEqual(['web', 'videos']);
-    expect(run.model).toBe('gpt-5.4-mini');
+    expect(run.model).toBe('example-deployment');
     expect(run.plan?.freshness).toBe('week');
     expect(run.order).toEqual(['videos', 'web']);
     expect(run.calls.web?.request).toEqual({ query: 'clásico' });

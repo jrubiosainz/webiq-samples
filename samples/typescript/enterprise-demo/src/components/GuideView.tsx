@@ -33,8 +33,8 @@ npm run live              # otra terminal · another terminal`;
 
 const RUN_CASE0 = `# .env · Caso 0 (en vivo / live)
 WEBIQ_API_KEY=<your-api-key>
-LLM_ENDPOINT=https://<foundry-resource>.cognitiveservices.azure.com/openai/v1
-LLM_MODEL=gpt-5.4-mini            # Entra ID (az login / managed identity) o LLM_API_KEY
+LLM_ENDPOINT=https://<resource>.cognitiveservices.azure.com/openai/v1
+LLM_MODEL=<deployment-name>       # required when LLM_ENDPOINT is set
 LIVE_ACCESS_CODE=<code>           # recomendado si la web es pública · recommended if public
 LIVE_PER_MINUTE=6  LIVE_DAILY_LIMIT=200  LIVE_MAX_CONCURRENT=4`;
 
@@ -86,8 +86,8 @@ export function GuideView() {
     {
       title: es ? 'Activa el Caso 0: preguntas libres en tiempo real' : 'Enable Case 0: free-form questions in real time',
       body: es
-        ? 'El Caso 0 deja escribir cualquier pregunta. Un modelo de Foundry planifica las búsquedas, Web IQ consulta web, noticias, imágenes y vídeos en paralelo y la respuesta llega en streaming con citas numeradas. Sin LLM_ENDPOINT, el Caso 0 muestra igualmente los resultados de Web IQ, pero sin respuesta redactada. Si publicas la demo, define LIVE_ACCESS_CODE: cada pregunta consume llamadas reales.'
-        : 'Case 0 lets you type any question. A Foundry model plans the searches, Web IQ queries web, news, images and videos in parallel, and the answer streams in with numbered citations. Without LLM_ENDPOINT, Case 0 still shows the Web IQ results but no written answer. If you publish the demo, set LIVE_ACCESS_CODE: every question uses real calls.',
+        ? 'El Caso 0 deja escribir cualquier pregunta. Un modelo configurado explícitamente puede planificar las búsquedas y redactar una respuesta; Web IQ consulta web, noticias, imágenes y vídeos en paralelo. Sin LLM_ENDPOINT, se muestran los resultados de Web IQ sin respuesta redactada. Si publicas la demo, define LIVE_ACCESS_CODE: cada pregunta consume llamadas reales.'
+        : 'Case 0 lets you type any question. An explicitly configured model can plan searches and draft an answer; Web IQ queries web, news, images and videos in parallel. Without LLM_ENDPOINT, it shows Web IQ results without a generated answer. If you publish the demo, set LIVE_ACCESS_CODE: every question uses real calls.',
       code: RUN_CASE0,
       lang: 'bash',
       file: '.env',
@@ -95,8 +95,8 @@ export function GuideView() {
     {
       title: es ? 'Úsalo desde agentes con MCP' : 'Use it from agents over MCP',
       body: es
-        ? 'El mismo servidor MCP sirve para VS Code, GitHub Copilot CLI, Foundry y cualquier cliente MCP. Herramientas: web, news, images, videos y browse (según los servicios habilitados en tu cuenta). En Copilot CLI va en ~/.copilot/mcp-config.json (Windows: %USERPROFILE%\\.copilot\\mcp-config.json).'
-        : 'The same MCP server works with VS Code, GitHub Copilot CLI, Foundry and any MCP client. Tools: web, news, images, videos and browse (depending on the services enabled for your account). In Copilot CLI it goes in ~/.copilot/mcp-config.json (Windows: %USERPROFILE%\\.copilot\\mcp-config.json).',
+        ? 'El mismo servidor MCP sirve para VS Code, GitHub Copilot CLI y cualquier cliente MCP. Herramientas: web, news, images, videos y browse (según los servicios habilitados en tu cuenta). En Copilot CLI va en ~/.copilot/mcp-config.json (Windows: %USERPROFILE%\\.copilot\\mcp-config.json).'
+        : 'The same MCP server works with VS Code, GitHub Copilot CLI and any MCP client. Tools: web, news, images, videos and browse (depending on the services enabled for your account). In Copilot CLI it goes in ~/.copilot/mcp-config.json (Windows: %USERPROFILE%\\.copilot\\mcp-config.json).',
       code: MCP_CLI,
       lang: 'json',
     },
@@ -112,8 +112,7 @@ export function GuideView() {
 
   const params: [string, string, string][] = [
     ['scenario', es ? '0–5 o id del caso' : '0–5 or case id', es ? 'Abre un caso (0 = en vivo)' : 'Opens a case (0 = live)'],
-    ['variant', 'webiq · bing', es ? 'Con Web IQ o con Grounding with Bing' : 'With Web IQ or with Grounding with Bing'],
-    ['tab', 'evidence · compare · cost · api · live', es ? 'Pestaña inicial del panel inferior' : 'Initial tab of the bottom panel'],
+    ['tab', 'evidence · api · live', es ? 'Pestaña inicial del panel inferior' : 'Initial tab of the bottom panel'],
     ['t', es ? 'ms o end' : 'ms or end', es ? 'Empieza en ese momento (end = resultado final)' : 'Starts at that moment (end = final result)'],
     ['lang', 'es · en', es ? 'Idioma' : 'Language'],
     ['client', 'energy · hospitality · travel · insurance · public-sector · custom · none', es ? 'Perfil sectorial (colores y recomendación)' : 'Sector profile (colours and recommendation)'],
@@ -126,9 +125,8 @@ export function GuideView() {
     [es ? 'Espacio' : 'Space', es ? 'Ejecutar o pausar' : 'Run or pause'],
     ['R', es ? 'Reiniciar' : 'Restart'],
     ['→', es ? 'Saltar al resultado' : 'Skip to the result'],
-    ['V', es ? 'Cambiar entre Web IQ y Grounding with Bing' : 'Switch between Web IQ and Grounding with Bing'],
     ['0', es ? 'Caso 0 · en vivo' : 'Case 0 · live'],
-    ['1–6', es ? 'Ir a un caso' : 'Go to a case'],
+    ['1–5', es ? 'Ir a un caso' : 'Go to a case'],
     ['L', es ? 'Cambiar idioma' : 'Switch language'],
     ['S', es ? 'Abrir ajustes' : 'Open settings'],
   ];
@@ -139,8 +137,8 @@ export function GuideView() {
         <h1>{es ? 'Cómo probar Web IQ y presentar la demo' : 'How to try Web IQ and present the demo'}</h1>
         <p className="lede">
           {es
-            ? 'Los casos 1 a 5 son reproducciones guionizadas con datos ficticios, para que la demo funcione siempre y sin coste. El Caso 6 reproduce un agente de Foundry con contratos sintéticos (Foundry IQ) y noticias reales (Web IQ), y su pestaña «Agente de Foundry» lanza ese agente en vivo. El Caso 0 y la pestaña «En vivo» llaman a la API real de Web IQ con tu clave a través de un pequeño servidor.'
-            : 'Cases 1 to 5 are scripted replays with fictitious data, so the demo always works at no cost. Case 6 replays a Foundry agent over synthetic contracts (Foundry IQ) and real news (Web IQ), and its “Foundry agent” tab runs that agent live. Case 0 and the “Live” tab call the real Web IQ API with your key through a small server.'}
+            ? 'Los casos 1 a 5 son reproducciones guionizadas con datos ficticios. El Caso 0 y la pestaña «En vivo» llaman a la API real de Web IQ con tu clave a través de un pequeño servidor.'
+            : 'Cases 1 to 5 are scripted replays with fictitious data. Case 0 and the “Live” tab call the real Web IQ API with your key through a small server.'}
         </p>
       </header>
 
@@ -169,7 +167,7 @@ export function GuideView() {
           {es
             ? 'Selecciona un perfil sectorial en Ajustes y comparte enlaces que abren el caso exacto. Los perfiles incluidos son genéricos y no representan a clientes. Ejemplo:'
             : 'Select a sector profile in Settings and share links that open the exact case. Included profiles are generic and do not represent customers. Example:'}{' '}
-          <code>?scenario=2&amp;variant=bing&amp;tab=cost&amp;lang=en&amp;client=hospitality</code>
+          <code>?scenario=2&amp;tab=api&amp;lang=en&amp;client=hospitality</code>
         </p>
         <div className="table-scroll">
           <table className="data">

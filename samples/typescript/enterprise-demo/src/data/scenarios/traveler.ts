@@ -140,17 +140,6 @@ export const traveler: Scenario = {
       excerpt: 'Ahora: 15 °C, nublado. Jueves 29: lluvia de 07 a 12 h (70 %), máx. 19 °C, mín. 13 °C.',
       tr: { en: 'Now: 15 °C, cloudy. Thursday 29: rain from 07:00 to 12:00 (70%), high 19 °C, low 13 °C.' },
     },
-    {
-      id: 'tr-blog',
-      kind: 'web',
-      title: 'Cómo ir del aeropuerto de Fiumicino al centro de Roma',
-      url: 'https://www.blog-viajes.example/fiumicino-roma-tren',
-      publisher: 'Blog de Viajes (ficticio)',
-      language: 'es',
-      date: '2025-03-02T00:00:00+01:00',
-      excerpt: 'El tren del aeropuerto sale cada 15 minutos, tarda 32 minutos hasta Roma Termini y el último sale a las 23:50.',
-      tr: { en: 'The airport train runs every 15 minutes, takes 32 minutes to Roma Termini, and the last one leaves at 23:50.' },
-    },
   ],
   variants: {
     webiq: {
@@ -180,7 +169,7 @@ export const traveler: Scenario = {
                 language: 'es',
                 region: 'ES',
                 location: 'lat:41.8003;long:12.2389',
-                mode: 'fast',
+                mode: 'lite',
                 responseFilter: ['weather', 'timezone'],
               },
               latencyMs: 236,
@@ -278,111 +267,6 @@ export const traveler: Scenario = {
         },
       ],
     },
-    bing: {
-      label: l('Con Grounding with Bing', 'With Grounding with Bing'),
-      desc: l('Agente de Foundry con bing_grounding (market es-ES).', 'Foundry agent with bing_grounding (market es-ES).'),
-      citations: ['tr-blog'],
-      steps: [
-        { kind: 'user', id: 'u', text: question },
-        {
-          kind: 'bing',
-          id: 'b',
-          query: 'cómo ir de Fiumicino a Roma en tren',
-          citations: ['tr-blog'],
-          config: 'count: 5 · market: es-ES · set_lang: es',
-        },
-        {
-          kind: 'answer',
-          id: 'a',
-          text: l(
-            'Puedes tomar el tren del aeropuerto: sale cada 15 minutos, tarda 32 minutos hasta Roma Termini y el último sale a las 23:50 [1]. Te recomiendo consultar el tiempo antes de salir.',
-            'You can take the airport train: it runs every 15 minutes, takes 32 minutes to Roma Termini, and the last one leaves at 23:50 [1]. I recommend checking the weather before you go.',
-          ),
-        },
-        {
-          kind: 'gap',
-          id: 'g1',
-          title: l('Hora del último tren equivocada', 'Wrong time for the last train'),
-          text: l(
-            'No puede abrir el aviso del operador: repite el 23:50 de un blog de 2025 y no ve que hoy el último sale a las 23:35. El viajero podría perderlo.',
-            'It cannot open the operator notice: it repeats the 23:50 from a 2025 blog and misses that today the last one leaves at 23:35. The traveller could miss it.',
-          ),
-          workaround: l('Scraper del operador + monitor de cambios.', 'Operator scraper + change monitor.'),
-        },
-        {
-          kind: 'gap',
-          id: 'g2',
-          title: l('Ni huelga ni tiempo estructurado', 'No strike, no structured weather'),
-          text: l(
-            'Con market es-ES, la noticia italiana de la huelga no aparece, y no hay respuestas estructuradas de tiempo ni de hora local.',
-            'With market es-ES, the Italian strike news never shows up, and there are no structured weather or local-time answers.',
-          ),
-          workaround: l('API meteorológica + otra herramienta con market it-IT.', 'Weather API + another tool with market it-IT.'),
-        },
-        {
-          kind: 'gap',
-          id: 'g3',
-          title: l('Solo texto', 'Text only'),
-          text: l(
-            'No hay imágenes ni vídeos que ayuden a orientarse en el aeropuerto: solo texto y enlaces.',
-            'There are no images or videos to help find the way at the airport: only text and links.',
-          ),
-          workaround: l('APIs de imágenes y de vídeo aparte.', 'Separate image and video APIs.'),
-        },
-      ],
-    },
-  },
-  diyLabel: l('API meteorológica + scrapers + APIs de imagen y vídeo', 'Weather API + scrapers + image and video APIs'),
-  compare: [
-    {
-      need: l('Tiempo y hora local estructurados', 'Structured weather and local time'),
-      webiq: ['yes', l('auto: weather + timezone (beta)', 'auto: weather + timezone (beta)')],
-      bing: ['no', l('Solo texto de páginas', 'Only page text')],
-      diy: ['partial', l('API meteorológica aparte', 'Separate weather API')],
-    },
-    {
-      need: l('Noticias locales en otro idioma', 'Local news in another language'),
-      webiq: ['yes', l('news it-IT en la misma ronda', 'news it-IT in the same round')],
-      bing: ['partial', l('Un market por configuración', 'One market per configuration')],
-      diy: ['partial', l('Proveedor de noticias', 'News provider')],
-    },
-    {
-      need: l('Imágenes para orientarse', 'Images to find the way'),
-      webiq: ['yes', l('images: wide, sin marca de agua', 'images: wide, watermark-free')],
-      bing: ['no', l('Sin imágenes', 'No images')],
-      diy: ['partial', l('API de imágenes aparte', 'Separate image API')],
-    },
-    {
-      need: l('Vídeo con el minuto exacto', 'Video with the exact minute'),
-      webiq: ['yes', l('videos: moments', 'videos: moments')],
-      bing: ['no', l('Sin vídeo', 'No video')],
-      diy: ['partial', l('API de vídeo + transcripción', 'Video API + transcription')],
-    },
-    {
-      need: l('El aviso del operador de hoy', 'Today’s operator notice'),
-      webiq: ['yes', l('browse con liveCrawl force', 'browse with liveCrawl force')],
-      bing: ['no', l('No abre URLs concretas', 'Does not open specific URLs')],
-      diy: ['partial', l('Un scraper por operador', 'One scraper per operator')],
-    },
-    {
-      need: l('Una sola integración', 'A single integration'),
-      webiq: ['yes', l('Una API (o MCP) para todo', 'One API (or MCP) for everything')],
-      bing: ['partial', l('Solo web; el resto, aparte', 'Web only; the rest separately')],
-      diy: ['no', l('4–5 proveedores distintos', '4–5 different vendors')],
-    },
-  ],
-  cost: {
-    unit: l('conversación de llegada (5 llamadas; auto, gratis en beta)', 'arrival conversation (5 calls; auto free in beta)'),
-    runsPerMonth: 50000,
-    runsHint: l('≈50.000 viajeros al mes usan el asistente', '≈50,000 travellers a month use the assistant'),
-    diy: {
-      label: l('API meteorológica + scrapers + APIs de imagen y vídeo', 'Weather API + scrapers + image and video APIs'),
-      monthly: 6000,
-      basis: l(
-        'Supuesto ilustrativo: API meteorológica, scrapers de operadores y APIs de imágenes y vídeo, con su mantenimiento. Cámbialo por tu cifra.',
-        'Illustrative assumption: weather API, operator scrapers and image and video APIs, plus their maintenance. Replace with your own figure.',
-      ),
-    },
   },
   live: [
     {
@@ -393,7 +277,7 @@ export const traveler: Scenario = {
         language: 'es',
         region: 'ES',
         location: 'lat:40.4168;long:-3.7038',
-        mode: 'fast',
+        mode: 'lite',
         responseFilter: ['weather', 'timezone'],
       },
     },

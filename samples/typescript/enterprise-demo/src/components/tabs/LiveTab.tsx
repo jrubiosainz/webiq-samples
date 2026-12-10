@@ -12,7 +12,7 @@ import { clientName, type Settings } from '../../lib/settings';
 import { CodeBlock } from '../Copy';
 import { EndpointBadge, SourceKindIcon } from '../Icon';
 
-/** Los resultados en vivo vienen de la web: solo se enlazan URL http(s). */
+/** Live results come from the web: only link HTTP(S) URLs. */
 const safeUrl = (u: string): string | undefined => (/^https?:\/\//i.test(u) ? u : undefined);
 
 type R = Record<string, unknown>;
@@ -21,7 +21,7 @@ const field = (d: unknown, k: string): string | undefined => {
   return typeof v === 'string' && v ? v : undefined;
 };
 
-/** Nombre que sustituye a «{client}»: el cliente activo o, en modo neutral, el principal del caso. */
+/** Replacement for "{client}": the active client, or the scenario's primary client in neutral mode. */
 function presetClient(settings: Settings, s: Scenario): string {
   const a = settings.activeClient;
   if (a === 'none' || (a === 'custom' && !settings.clientNames.custom?.trim())) return clientName(settings, s.primaryClient);

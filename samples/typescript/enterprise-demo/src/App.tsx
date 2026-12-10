@@ -13,7 +13,7 @@ import { Sidebar } from './components/Sidebar';
 import { SplitPane } from './components/SplitPane';
 import { WhyView } from './components/WhyView';
 import { SCENARIOS } from './data/scenarios';
-import type { Lang, Variant } from './data/types';
+import type { Lang } from './data/types';
 import { I18nContext, makeI18n } from './i18n';
 import { parseDeepLink, startView, withDeepLink, type View } from './lib/deeplink';
 import { applyTheme, loadSettings, saveSettings, type Settings } from './lib/settings';
@@ -27,16 +27,10 @@ const LINK = parseDeepLink(window.location.search);
 const initialSettings = (): Settings => withDeepLink(loadSettings(), LINK);
 const initialView = (): View => startView(LINK, readStored(VIEW_KEY));
 
-function initialVariants(): Record<string, Variant> {
-  const start = initialView();
-  return LINK.variant && start.kind === 'scenario' ? { [start.id]: LINK.variant } : {};
-}
-
 export default function App() {
   const [settings, setSettingsState] = useState<Settings>(initialSettings);
   const [saveError, setSaveError] = useState(false);
   const [view, setView] = useState<View>(initialView);
-  const [variants, setVariants] = useState<Record<string, Variant>>(initialVariants);
   const [tab, setTab] = useState<TabId>(() => (TAB_IDS.includes(LINK.tab as TabId) ? (LINK.tab as TabId) : 'evidence'));
   const [speed, setSpeed] = useState(settings.speed);
   const [settingsOpen, setSettingsOpen] = useState(LINK.settingsOpen);
@@ -52,7 +46,7 @@ export default function App() {
   useEffect(() => void writeStored(VIEW_KEY, JSON.stringify(view)), [view]);
 
   const scenario = SCENARIOS.find((s) => view.kind === 'scenario' && s.id === view.id) ?? SCENARIOS[0];
-  const variant: Variant = variants[scenario.id] ?? settings.defaultVariant;
+  const variant = 'webiq' as const;
   const tl = useMemo(() => buildTimeline(scenario, variant), [scenario, variant]);
   const resetKey = `${scenario.id}:${variant}:${view.kind}`;
   const pb = usePlayback(tl.total, speed, resetKey, settings.autoplay && view.kind === 'scenario', LINK.seek);
@@ -61,9 +55,8 @@ export default function App() {
 
   const i18n = useMemo(() => makeI18n(settings.lang), [settings.lang]);
   const setLang = (lang: Lang) => setSettings({ ...settings, lang });
-  const setVariant = (v: Variant) => setVariants((m) => ({ ...m, [scenario.id]: v }));
 
-  // Una cita [n] o un resultado abren «Evidencias» y resaltan la fuente.
+  // A citation [n] or result opens Evidence and highlights its source.
   const showSource = (id: string) => {
     setTab('evidence');
     setFocus((f) => ({ id, nonce: (f?.nonce ?? 0) + 1 }));
@@ -73,7 +66,7 @@ export default function App() {
     if (id) showSource(id);
   };
 
-  // Atajos de teclado para presentar.
+  // Keyboard shortcuts for presenting.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -86,9 +79,8 @@ export default function App() {
         pb.toggle();
       } else if (k === 'r' && inScenario) pb.restart();
       else if (e.key === 'ArrowRight' && inScenario) pb.skip();
-      else if (k === 'v' && inScenario) setVariant(variant === 'webiq' ? 'bing' : 'webiq');
       else if (e.key === '0') setView({ kind: 'live' });
-      else if (/^[1-6]$/.test(e.key) && SCENARIOS[Number(e.key) - 1]) setView({ kind: 'scenario', id: SCENARIOS[Number(e.key) - 1].id });
+      else if (/^[1-5]$/.test(e.key) && SCENARIOS[Number(e.key) - 1]) setView({ kind: 'scenario', id: SCENARIOS[Number(e.key) - 1].id });
       else if (k === 'l') setLang(settings.lang === 'es' ? 'en' : 'es');
       else if (k === 's') setSettingsOpen(true);
     };
@@ -116,13 +108,11 @@ export default function App() {
               <>
                 <ScenarioHeader
                   scenario={scenario}
-                  variant={variant}
                   settings={settings}
                   playing={pb.playing}
                   done={pb.done}
                   started={pb.elapsed > 0}
                   speed={speed}
-                  onVariant={setVariant}
                   onToggle={pb.toggle}
                   onRestart={pb.restart}
                   onSkip={pb.skip}

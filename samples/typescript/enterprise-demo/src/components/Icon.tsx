@@ -2,7 +2,6 @@
 // Licensed under the MIT License.
 
 import {
-  BookOpen,
   Clapperboard,
   Clock,
   CloudRain,
@@ -45,7 +44,7 @@ const ICONS: Record<string, LucideIcon> = {
   TriangleAlert,
 };
 
-/** Nombres de icono válidos para `Scenario.icon` (los valida integrity.test.ts). */
+/** Valid icon names for `Scenario.icon` (checked by integrity.test.ts). */
 export const ICON_NAMES: string[] = Object.keys(ICONS);
 
 export function ScenarioIcon({ name, size = 18 }: { name: string; size?: number }) {
@@ -70,7 +69,6 @@ export const KIND_ICON: Record<SourceKind, LucideIcon> = {
   page: FileText,
   weather: CloudSun,
   timezone: Clock,
-  doc: BookOpen,
 };
 
 export function EndpointIcon({ endpoint, size = 14 }: { endpoint: Endpoint; size?: number }) {
@@ -83,7 +81,7 @@ export function SourceKindIcon({ kind, size = 14 }: { kind: SourceKind; size?: n
   return <C size={size} strokeWidth={2} aria-hidden="true" />;
 }
 
-/** Logo de GitHub (Octicons mark-github): lucide-react 1.x ya no incluye logos de marca. */
+/** GitHub logo (Octicons mark-github): lucide-react 1.x no longer includes brand logos. */
 export function GitHubMark({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
@@ -92,7 +90,7 @@ export function GitHubMark({ size = 18 }: { size?: number }) {
   );
 }
 
-/** Etiqueta de endpoint con su color: web, news, images, videos, browse, auto. */
+/** Endpoint badge and color: web, news, images, videos, browse, auto. */
 export function EndpointBadge({ endpoint, small = false }: { endpoint: Endpoint; small?: boolean }) {
   return (
     <span className={`ep ep-${endpoint}${small ? ' sm' : ''}`}>
