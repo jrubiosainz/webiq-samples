@@ -241,6 +241,10 @@ describe('fragmentos y resaltado de código', () => {
     expect(curlSnippet('web', body)).toContain(`${API_BASE}/search/web`);
     expect(pythonSnippet('web', body)).toContain('client.web.search(');
     expect(tsSnippet('web', body)).toContain('client.web.search(');
+    expect(pythonSnippet('auto', body)).toContain('# Call /auto directly over REST.');
+    expect(tsSnippet('auto', body)).toContain('// Call /auto directly over REST.');
+    expect(pythonSnippet('auto', body)).not.toContain('beta');
+    expect(tsSnippet('auto', body)).not.toContain('beta');
     expect(snippet('curl', 'web', body)).toBe(curlSnippet('web', body));
     expect(MCP_URL).toBe(`${API_BASE}/mcp`);
     expect(JSON.parse(mcpConfig()).mcpServers['WebIQ-MCP'].url).toBe(MCP_URL);

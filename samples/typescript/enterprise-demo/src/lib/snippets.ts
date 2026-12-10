@@ -68,7 +68,7 @@ export function pythonSnippet(endpoint: Endpoint, body: Body): string {
       'import os',
       'import requests',
       '',
-      '# /auto (beta) no tiene método en el SDK: llamada REST directa',
+      '# Call /auto directly over REST.',
       'res = requests.post(',
       `    "${API_BASE}/auto",`,
       '    headers={"x-apikey": os.environ["WEBIQ_API_KEY"]},',
@@ -140,7 +140,7 @@ const TS_PRINT: Record<Exclude<Endpoint, 'auto'>, string> = {
 export function tsSnippet(endpoint: Endpoint, body: Body): string {
   if (endpoint === 'auto') {
     return [
-      '// /auto (beta) no tiene método en el SDK: llamada REST directa',
+      '// Call /auto directly over REST.',
       `const res = await fetch('${API_BASE}/auto', {`,
       "  method: 'POST',",
       "  headers: { 'x-apikey': process.env.WEBIQ_API_KEY!, 'Content-Type': 'application/json' },",
