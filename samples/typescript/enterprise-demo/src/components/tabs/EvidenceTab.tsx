@@ -23,6 +23,8 @@ export function foundSources(s: Scenario, tl: Timeline, elapsed: number): Source
   const add = (id: string) => {
     if (!ids.includes(id)) ids.push(id);
   };
+  // Foundry IQ (internal documents) answers before the web search.
+  for (const st of tl.steps) if (st.step.kind === 'kb' && st.end <= elapsed) st.step.results.forEach(add);
   for (const c of tl.calls) if (c.end <= elapsed) c.call.results.forEach(add);
   return ids.map((id) => byId.get(id)).filter((x): x is Source => !!x);
 }

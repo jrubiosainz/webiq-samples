@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 import {
+  BookOpen,
   Clapperboard,
   Clock,
   CloudRain,
@@ -69,6 +70,7 @@ export const KIND_ICON: Record<SourceKind, LucideIcon> = {
   page: FileText,
   weather: CloudSun,
   timezone: Clock,
+  doc: BookOpen,
 };
 
 export function EndpointIcon({ endpoint, size = 14 }: { endpoint: Endpoint; size?: number }) {

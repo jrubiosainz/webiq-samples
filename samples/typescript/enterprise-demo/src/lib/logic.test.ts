@@ -77,7 +77,7 @@ describe('formato y coste', () => {
   });
 
   it('checks published endpoint prices and retry delays', () => {
-    expect(SCENARIOS).toHaveLength(5);
+    expect(SCENARIOS).toHaveLength(6);
     expect(WEBIQ_PRICE_PER_1K.auto).toBe(8);
     for (const scenario of SCENARIOS) {
       expect(scenario.variants.webiq.steps.flatMap((step) => (step.kind === 'calls' ? step.calls : [])).length).toBeGreaterThan(0);
@@ -228,7 +228,7 @@ describe('respuestas y modo en vivo', () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true, hasKey: true, endpoints: ['web', 'invalid'] }) })
       .mockResolvedValueOnce({ status: 200, json: async () => ({ status: 201, latencyMs: '12', data: { ok: true } }) }));
-    expect(await getStatus()).toEqual({ ok: true, hasKey: true, auth: null, llm: false, model: null, needsCode: false, endpoints: ['web'] });
+    expect(await getStatus()).toEqual({ ok: true, hasKey: true, auth: null, llm: false, model: null, needsCode: false, endpoints: ['web'], foundry: false, foundryAgent: null });
     expect(await callLive('web', { query: 'hello' })).toEqual({ status: 201, latencyMs: 12, data: { ok: true } });
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     expect(await getStatus()).toBeNull();

@@ -23,7 +23,10 @@ export const UI = {
   recommended: d('Recomendado', 'Recommended'),
   collapse: d('Contraer', 'Collapse'),
   expand: d('Expandir', 'Expand'),
-  sidebarFooter: d('Cinco casos guionizados con datos ficticios. Caso 0: consultas reales en vivo.', 'Five scripted cases with fictitious data. Case 0: real live queries.'),
+  sidebarFooter: d(
+    'Seis casos guionizados con datos ficticios. Caso 6: además, un agente de Foundry en vivo. Caso 0: consultas reales en vivo.',
+    'Six scripted cases with fictitious data. Case 6 also runs a live Foundry agent. Case 0: real live queries.',
+  ),
   pricesChecked: d('Precios consultados el', 'Prices checked on'),
   viewOnGitHub: d('Ver el código en GitHub', 'View the code on GitHub'),
 
@@ -40,6 +43,11 @@ export const UI = {
   agentRun: d('Agente en ejecución', 'Agent run'),
   user: d('Persona usuaria', 'User'),
   agentWebIQ: d('Agente · Web IQ', 'Agent · Web IQ'),
+  agentFoundry: d('Agente de Foundry · Foundry IQ + Web IQ', 'Foundry agent · Foundry IQ + Web IQ'),
+  kbTool: d('Foundry IQ · base de conocimiento', 'Foundry IQ · knowledge base'),
+  kbQueries: d('Consultas al expediente', 'Queries to the case file'),
+  kbResults: d('documentos recuperados', 'documents retrieved'),
+  syntheticDoc: d('sintético', 'synthetic'),
   plan: d('Plan', 'Plan'),
   reasoning: d('Razonamiento', 'Reasoning'),
   answer: d('Respuesta', 'Answer'),
@@ -82,6 +90,7 @@ export const UI = {
   // Tabs
   tabEvidence: d('Evidencias', 'Evidence'),
   tabApi: d('API', 'API'),
+  tabFoundry: d('Agente de Foundry', 'Foundry agent'),
   tabLive: d('En vivo', 'Live'),
 
   // Evidence
@@ -215,7 +224,7 @@ export const UI = {
     'No se pudo guardar: el almacenamiento del navegador está lleno. Usa logos más ligeros.',
     'Could not save: browser storage is full. Use lighter logos.',
   ),
-  shortcuts: d('Atajos: Espacio ejecutar/pausa · R reiniciar · → resultado · 0 en vivo · 1–5 casos · L idioma · S ajustes', 'Shortcuts: Space run/pause · R restart · → result · 0 live · 1–5 scenarios · L language · S settings'),
+  shortcuts: d('Atajos: Espacio ejecutar/pausa · R reiniciar · → resultado · 0 en vivo · 1–6 casos · L idioma · S ajustes', 'Shortcuts: Space run/pause · R restart · → result · 0 live · 1–6 scenarios · L language · S settings'),
 
   levelLow: d('Bajo', 'Low'),
   levelMedium: d('Medio', 'Medium'),
@@ -334,6 +343,51 @@ export const UI = {
   ),
   lvAnswerRow: d('Respuesta', 'Answer'),
 
+  // Case 6 · live Foundry agent
+  fdIntro: d(
+    'El agente real de Foundry lee el expediente sintético con Foundry IQ y añade una revisión reputacional actual con Web IQ. Edita el prompt o lánzalo tal cual. Si nombras proveedores reales, investigará su reputación pública; las cláusulas del expediente siguen siendo sintéticas.',
+    'The real Foundry agent reads the synthetic case file with Foundry IQ and adds a current reputation review with Web IQ. Edit the prompt or run it as is. If you name real providers, it researches their public reputation; the case-file terms stay synthetic.',
+  ),
+  fdAgent: d('Agente', 'Agent'),
+  fdProject: d('Proyecto', 'Project'),
+  fdModel: d('Modelo', 'Model'),
+  fdKb: d('Base de conocimiento', 'Knowledge base'),
+  fdTools: d('Herramientas', 'Tools'),
+  fdPrompt: d('Prompt del agente', 'Agent prompt'),
+  fdReset: d('Restaurar el prompt', 'Reset the prompt'),
+  fdDocs: d('Documentos sintéticos del expediente', 'Synthetic case-file documents'),
+  fdPlayground: d('Abrir en Foundry', 'Open in Foundry'),
+  fdRun: d('Ejecutar el agente', 'Run the agent'),
+  fdRunning: d('El agente está trabajando…', 'The agent is working…'),
+  fdTime: d('Suele tardar entre 20 y 60 segundos.', 'It usually takes 20 to 60 seconds.'),
+  fdToolCalls: d('Llamadas a herramientas', 'Tool calls'),
+  fdAnswer: d('Respuesta del agente', 'Agent answer'),
+  fdOff: d(
+    'Este servidor no tiene configurado el agente de Foundry. Abre el agente en Foundry o arranca la demo con FOUNDRY_PROJECT_ENDPOINT y FOUNDRY_AGENT.',
+    'This server has no Foundry agent configured. Open the agent in Foundry or start the demo with FOUNDRY_PROJECT_ENDPOINT and FOUNDRY_AGENT.',
+  ),
+  fdCodeHint: d('Usa el mismo código de acceso que el Caso 0.', 'Use the same access code as Case 0.'),
+  fdErr: d('El agente no pudo terminar', 'The agent could not finish'),
+  fdToolErr: d('La herramienta devolvió un error; el agente puede reintentar o seguir sin ella.', 'The tool returned an error; the agent may retry or carry on without it.'),
+  fdDone: d('Terminado en', 'Finished in'),
+  fdWarn: d(
+    'Respuesta generada en vivo: las cifras de reputación pueden variar entre ejecuciones porque las noticias cambian.',
+    'Live answer: reputation scores may vary between runs because the news changes.',
+  ),
+  fdReady: d('Agente conectado', 'Agent connected'),
+  fdCopyPrompt: d('Copiar el prompt', 'Copy the prompt'),
+  fdCopyAnswer: d('Copiar la respuesta', 'Copy the answer'),
+  fdLeft: d('Ejecuciones libres hoy', 'Runs left today'),
+  fdRetry: d(
+    'Una herramienta falló antes de empezar a escribir y el servidor ha relanzado el agente automáticamente.',
+    'A tool failed before the agent started writing, so the server relaunched it automatically.',
+  ),
+  fdResults: d('resultados', 'results'),
+  fdToolsN: d('llamadas a herramientas', 'tool calls'),
+  fdFailedN: d('con error', 'failed'),
+  fdErrDaily: d('El agente ha llegado a su límite diario de ejecuciones en esta demo.', 'The agent has reached its daily run limit in this demo.'),
+  fdErrBusy: d('El agente está atendiendo otra ejecución. Reintenta en unos segundos.', 'The agent is handling another run. Retry in a few seconds.'),
+  fdIncomplete: d('El agente cortó la respuesta antes de terminar; vuelve a ejecutarlo si falta alguna sección.', 'The agent cut the answer short; run it again if a section is missing.'),
 } satisfies Record<string, L>;
 
 export type UIKey = keyof typeof UI;

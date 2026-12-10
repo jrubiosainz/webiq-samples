@@ -17,6 +17,9 @@ export interface LiveStatus {
   /** The server requires an access code (published demo). */
   needsCode: boolean;
   endpoints: Endpoint[];
+  /** Case 6: the server can run the Foundry agent. */
+  foundry: boolean;
+  foundryAgent: string | null;
 }
 
 export interface LiveResponse {
@@ -42,6 +45,8 @@ export async function getStatus(timeoutMs = 2500): Promise<LiveStatus | null> {
       model: typeof j.model === 'string' && j.model ? j.model : null,
       needsCode: !!j.needsCode,
       endpoints: (j.endpoints ?? []).filter((e): e is Endpoint => ENDPOINTS.includes(e as Endpoint)),
+      foundry: !!j.foundry,
+      foundryAgent: typeof j.foundryAgent === 'string' && j.foundryAgent ? j.foundryAgent : null,
     };
   } catch {
     return null;

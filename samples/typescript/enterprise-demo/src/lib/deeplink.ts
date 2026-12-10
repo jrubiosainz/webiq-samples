@@ -31,7 +31,7 @@ export interface DeepLink {
   settingsOpen: boolean;
 }
 
-/** Scenario number (1-5) or ID. */
+/** Scenario number (1-6) or ID. */
 function scenarioFrom(v: string | null): string | null {
   if (!v) return null;
   if (/^\d+$/.test(v)) return SCENARIOS[Number(v) - 1]?.id ?? null;

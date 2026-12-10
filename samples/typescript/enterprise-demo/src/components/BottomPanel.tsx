@@ -8,11 +8,12 @@ import type { Settings } from '../lib/settings';
 import type { Timeline } from '../lib/timeline';
 import { ApiTab } from './tabs/ApiTab';
 import { EvidenceTab } from './tabs/EvidenceTab';
+import { FoundryTab } from './tabs/FoundryTab';
 import { LiveTab } from './tabs/LiveTab';
 
-export type TabId = 'evidence' | 'api' | 'live';
-export const TAB_IDS: TabId[] = ['evidence', 'api', 'live'];
-const TAB_KEY: Record<TabId, UIKey> = { evidence: 'tabEvidence', api: 'tabApi', live: 'tabLive' };
+export type TabId = 'evidence' | 'foundry' | 'api' | 'live';
+export const TAB_IDS: TabId[] = ['evidence', 'foundry', 'api', 'live'];
+const TAB_KEY: Record<TabId, UIKey> = { evidence: 'tabEvidence', foundry: 'tabFoundry', api: 'tabApi', live: 'tabLive' };
 
 /** Source to highlight in Evidence; nonce allows highlighting the same source again. */
 export interface SourceFocus {
@@ -20,7 +21,8 @@ export interface SourceFocus {
   nonce: number;
 }
 
-export const visibleTabs = (): TabId[] => TAB_IDS;
+/** The live agent tab only appears in scenarios backed by a Foundry agent. */
+export const visibleTabs = (scenario?: Scenario): TabId[] => TAB_IDS.filter((id) => id !== 'foundry' || !!scenario?.foundry);
 
 interface Props {
   scenario: Scenario;
@@ -35,7 +37,7 @@ interface Props {
 
 export function BottomPanel({ scenario: s, variant: v, tl, elapsed, settings, tab: wanted, onTab, focus }: Props) {
   const { t } = useI18n();
-  const tabs = visibleTabs();
+  const tabs = visibleTabs(s);
   const tab = tabs.includes(wanted) ? wanted : 'evidence';
 
   // Tab navigation with arrows, Home, and End (WAI-ARIA pattern).
@@ -53,6 +55,9 @@ export function BottomPanel({ scenario: s, variant: v, tl, elapsed, settings, ta
   switch (tab) {
     case 'evidence':
       body = <EvidenceTab scenario={s} variant={v} tl={tl} elapsed={elapsed} focus={focus} />;
+      break;
+    case 'foundry':
+      body = <FoundryTab key={s.id} scenario={s} />;
       break;
     case 'api':
       body = <ApiTab key={s.id} scenario={s} />;

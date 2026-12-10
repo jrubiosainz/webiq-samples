@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-import { Check, Clock, LoaderCircle, RotateCw, Zap } from 'lucide-react';
+import { BookOpen, Check, Clock, Database, LoaderCircle, RotateCw, Zap } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { ENDPOINTS, type Scenario, type Source, type Step, type Variant } from '../data/types';
 import { useI18n } from '../i18n';
@@ -55,6 +55,7 @@ export function AgentStage({ scenario: s, variant: v, tl, elapsed, playing, sett
           <span className="ph-task">{tr(s.variants[v].label)}</span>
         </div>
         <div className="ph-meta">
+          {s.foundry && <span className="chip mono">Foundry IQ</span>}
           {s.endpoints.map((e) => <EndpointBadge key={e} endpoint={e} small />)}
         </div>
       </header>
@@ -200,7 +201,7 @@ function StepView({ ts, tl: timeline, scenario: s, variant: v, sources, elapsed,
   const p = progress(ts.start, ts.end, elapsed);
   const done = elapsed >= ts.end;
   const common = { 'data-step': st.id, className: `step step-${st.kind}${elapsed - ts.start < 260 ? ' entering' : ''}` };
-  const agentName = t('agentWebIQ');
+  const agentName = t(s.foundry ? 'agentFoundry' : 'agentWebIQ');
 
   switch (st.kind) {
     case 'user': {
@@ -248,6 +249,66 @@ function StepView({ ts, tl: timeline, scenario: s, variant: v, sources, elapsed,
             {mine.map((tc) => (
               <CallCard key={tc.call.id} tc={tc} sources={sources} elapsed={elapsed} onSource={onSource} />
             ))}
+          </div>
+        </div>
+      );
+    }
+
+    case 'kb': {
+      const asked = Math.min(st.queries.length, Math.ceil((p / 0.55) * st.queries.length));
+      const showDocs = p >= 0.6;
+      const docs = st.results.map((id) => sources.get(id)).filter((x): x is Source => !!x);
+      const numbering = s.variants[v].citations;
+      return (
+        <div {...common}>
+          <div className="tool-card kb-card">
+            <div className="tool-head">
+              <span className="tool-icon">
+                <Database size={14} aria-hidden="true" />
+              </span>
+              <code className="tool-name">knowledge_base_retrieve</code>
+              <span className="tool-by">{t('kbTool')}</span>
+              <span className="tool-status">{showDocs ? <Check size={14} aria-label="OK" /> : <LoaderCircle size={13} className="spin" aria-hidden="true" />}</span>
+            </div>
+            <div className="kb-config">
+              <span className="chip mono">{st.knowledgeBase}</span>
+              <span className="chip">{tl(st.label)}</span>
+              {showDocs && <span className="chip mono">{st.latencyMs} ms</span>}
+            </div>
+            <div className="tool-args">
+              <span className="kv-label">{t('kbQueries')}</span>
+              <ul className="kb-queries">
+                {st.queries.slice(0, asked).map((q) => (
+                  <li key={q}>
+                    <code>{q}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {showDocs && (
+              <div className="tool-result kb-docs">
+                <span className="kv-label">
+                  {docs.length} {t('kbResults')}
+                </span>
+                <ol>
+                  {docs.map((x) => {
+                    const n = numbering.indexOf(x.id) + 1;
+                    return (
+                      <li key={x.id}>
+                        <button type="button" className="kb-doc" onClick={() => onSource(x.id)}>
+                          {n > 0 ? <span className="cite-badge">[{n}]</span> : <BookOpen size={14} className="kb-doc-icon" aria-hidden="true" />}
+                          <span className="kb-doc-text">
+                            <span className="kb-doc-title">{x.title}</span>
+                            <span className="kb-doc-file">{x.url.split('/').pop()}</span>
+                          </span>
+                          <span className="chip">{t('syntheticDoc')}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
           </div>
         </div>
       );

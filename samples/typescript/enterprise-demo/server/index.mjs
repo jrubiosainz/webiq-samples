@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-// Demo server: serves dist/, proxies the Web IQ API, and runs the live playground.
+// Demo server: serves dist/, proxies the Web IQ API, runs the live playground and the Case 6 Foundry agent.
 // Credentials (WEBIQ_API_KEY or Entra ID) are read from the environment or .env and never reach the browser.
 import { readFileSync, realpathSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -10,6 +10,7 @@ import { isIP } from 'node:net';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { llmFromEnv, webiqAuthFromEnv } from './auth.mjs';
+import { createFoundry, foundryFromEnv } from './foundry.mjs';
 import { clientIp, createLimiter, createLive } from './live.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -279,6 +280,7 @@ async function serveStatic(req, res, distDir) {
  * - apiKey or webiq ({mode, headers(), appId}): Web IQ credentials.
  * - llm ({endpoint, model, headers()}): optional model for Case 0.
  * - live: {accessCode, trustProxy, perMinute, dailyLimit, maxConcurrent, callTimeoutMs, planTimeoutMs, llmTimeoutMs}.
+ * - foundry ({endpoint, agent, headers()}): optional Case 6 agent; foundryLimits: {perMinute, dailyLimit, maxConcurrent, timeoutMs}.
  * - proxyLimits: per-IP/minute, global/UTC-day, and concurrency limits for the individual-call proxy.
  * - baseUrl, distDir, timeoutMs, allowedHosts (additional names beyond localhost and IPs), fetch, and now (tests).
  */
@@ -309,6 +311,14 @@ export function createApp(options = {}) {
     now: options.now,
     log: options.log,
   });
+  const foundry = createFoundry({
+    ...options.foundryLimits,
+    foundry: options.foundry ?? null,
+    trustProxy: options.live?.trustProxy,
+    fetch: opts.fetch,
+    now: options.now,
+    log: options.log,
+  });
   return createServer(async (req, res) => {
     try {
       if (!hostAllowed(req.headers.host, opts.allowedHosts)) return fail(res, 403, 'ForbiddenHost', 'Unexpected Host header.');
@@ -323,6 +333,8 @@ export function createApp(options = {}) {
           model: options.llm?.model ?? null,
           needsCode: live.needsCode,
           endpoints: Object.keys(ENDPOINT_PATHS),
+          foundry: foundry.available,
+          foundryAgent: foundry.agent,
         });
       }
       const isApi = pathname.startsWith('/api/');
@@ -340,6 +352,13 @@ export function createApp(options = {}) {
         const body = await readJson(req, res);
         if (!body) return;
         return await live.ask(req, res, body, fail);
+      }
+      if (pathname === '/api/foundry/ask') {
+        if (req.method !== 'POST') return fail(res, 405, 'MethodNotAllowed', 'Use POST.', { allow: 'POST' });
+        if (!live.authorize(req, res, fail)) return;
+        const body = await readJson(req, res);
+        if (!body) return;
+        return await foundry.ask(req, res, body, fail);
       }
       const m = pathname.match(/^\/api\/webiq\/([a-z]+)\/?$/);
       if (m) {
@@ -377,6 +396,7 @@ if (isMain()) {
     process.exit(1);
   }
   const llm = llmFromEnv(env);
+  const foundry = foundryFromEnv(env);
   const int = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
   const app = createApp({
     webiq,
@@ -395,6 +415,12 @@ if (isMain()) {
       dailyLimit: int(env.WEBIQ_PROXY_DAILY_LIMIT, 200),
       maxConcurrent: int(env.WEBIQ_PROXY_MAX_CONCURRENT, 8),
     },
+    foundry,
+    foundryLimits: {
+      perMinute: int(env.FOUNDRY_PER_MINUTE, 2),
+      dailyLimit: int(env.FOUNDRY_DAILY_LIMIT, 60),
+      maxConcurrent: int(env.FOUNDRY_MAX_CONCURRENT, 2),
+    },
     log: (line) => console.log(line),
   });
   app.on('error', (e) => {
@@ -409,6 +435,7 @@ if (isMain()) {
         : '  Falta WEBIQ_API_KEY: copia .env.example a .env para la pestaña «En vivo» y el Caso 0.',
     );
     console.log(llm ? `  Caso 0: modelo ${llm.model} en ${new URL(llm.endpoint).host}.` : '  Sin LLM_ENDPOINT: el Caso 0 muestra resultados sin respuesta redactada.');
+    console.log(foundry ? `  Caso 6: agente ${foundry.agent} en ${new URL(foundry.endpoint).host}.` : '  Sin FOUNDRY_PROJECT_ENDPOINT/FOUNDRY_AGENT: el Caso 6 no ejecuta el agente en vivo.');
     if (env.LIVE_ACCESS_CODE) console.log('  Código de acceso activo (LIVE_ACCESS_CODE).');
     console.log('  Desarrollo: deja este servidor en marcha y usa «npm run dev» (proxy /api).');
   });

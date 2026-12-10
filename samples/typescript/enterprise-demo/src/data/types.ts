@@ -23,7 +23,8 @@ export const ENDPOINT_PATH: Record<Endpoint, string> = {
   auto: 'auto',
 };
 
-export type SourceKind = 'web' | 'news' | 'image' | 'video' | 'page' | 'weather' | 'timezone';
+/** `doc`: internal document retrieved with Foundry IQ (knowledge base), not with Web IQ. */
+export type SourceKind = 'web' | 'news' | 'image' | 'video' | 'page' | 'weather' | 'timezone' | 'doc';
 
 export interface Source {
   id: string;
@@ -124,6 +125,8 @@ export type Step =
   | { kind: 'plan'; id: string; text: L }
   | { kind: 'calls'; id: string; calls: WebIQCall[] }
   | { kind: 'reason'; id: string; text: L }
+  /** Foundry IQ retrieval (knowledge_base_retrieve): results are IDs of `doc` sources. */
+  | { kind: 'kb'; id: string; label: L; knowledgeBase: string; queries: string[]; results: string[]; latencyMs: number }
   | { kind: 'answer'; id: string; text: L; artifact?: Artifact; flags?: L[] };
 
 export interface ScenarioVariant {
@@ -160,4 +163,19 @@ export interface Scenario {
   variants: Record<Variant, ScenarioVariant>;
   live: LivePreset[];
   takeaways: L[];
+  /** Real Foundry agent that can run live from the "Live agent" tab. */
+  foundry?: FoundryAgent;
+}
+
+export interface FoundryAgent {
+  /** Default agent name; the server reports the deployed one (FOUNDRY_AGENT). */
+  name: string;
+  project: string;
+  knowledgeBase: string;
+  /** Agent MCP tools (server_label). */
+  tools: string[];
+  prompt: L;
+  /** IDs of the `doc` sources indexed in the knowledge base. */
+  docs: string[];
+  portal: string;
 }

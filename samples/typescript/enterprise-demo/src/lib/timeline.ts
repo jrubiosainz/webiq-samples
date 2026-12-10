@@ -43,6 +43,8 @@ export function stepDuration(step: Step): number {
     case 'plan':
     case 'reason':
       return typingMs(step.text, 22, 900, 2600);
+    case 'kb':
+      return 2200;
     case 'answer':
       return answerTypingMs(step.text) + (step.artifact ? 900 : 0);
     case 'calls':

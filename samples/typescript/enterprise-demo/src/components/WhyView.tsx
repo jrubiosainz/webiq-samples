@@ -58,7 +58,7 @@ export function WhyView({ scenarios, settings, onOpen }: Props) {
       </header>
 
       <section aria-labelledby="why-cases">
-        <h2 id="why-cases">{es ? 'Cinco casos de un vistazo' : 'Five use cases at a glance'}</h2>
+        <h2 id="why-cases">{es ? 'Seis casos de un vistazo' : 'Six use cases at a glance'}</h2>
         <div className="table-scroll">
           <table className="data cases-table">
             <thead>

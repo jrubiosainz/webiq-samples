@@ -116,6 +116,8 @@ describe('servidor local', () => {
       model: null,
       needsCode: false,
       endpoints: ['web', 'news', 'images', 'videos', 'browse', 'auto'],
+      foundry: false,
+      foundryAgent: null,
     });
     expect(on.text).not.toContain(KEY);
     const off = await call(noKeyPort, { path: '/api/status' });

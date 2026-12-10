@@ -112,7 +112,7 @@ export function GuideView() {
 
   const params: [string, string, string][] = [
     ['scenario', es ? '0–5 o id del caso' : '0–5 or case id', es ? 'Abre un caso (0 = en vivo)' : 'Opens a case (0 = live)'],
-    ['tab', 'evidence · api · live', es ? 'Pestaña inicial del panel inferior' : 'Initial tab of the bottom panel'],
+    ['tab', 'evidence · foundry · api · live', es ? 'Pestaña inicial del panel inferior' : 'Initial tab of the bottom panel'],
     ['t', es ? 'ms o end' : 'ms or end', es ? 'Empieza en ese momento (end = resultado final)' : 'Starts at that moment (end = final result)'],
     ['lang', 'es · en', es ? 'Idioma' : 'Language'],
     ['client', 'energy · hospitality · travel · insurance · public-sector · custom · none', es ? 'Perfil sectorial (colores y recomendación)' : 'Sector profile (colours and recommendation)'],
@@ -126,7 +126,7 @@ export function GuideView() {
     ['R', es ? 'Reiniciar' : 'Restart'],
     ['→', es ? 'Saltar al resultado' : 'Skip to the result'],
     ['0', es ? 'Caso 0 · en vivo' : 'Case 0 · live'],
-    ['1–5', es ? 'Ir a un caso' : 'Go to a case'],
+    ['1–6', es ? 'Ir a un caso' : 'Go to a case'],
     ['L', es ? 'Cambiar idioma' : 'Switch language'],
     ['S', es ? 'Abrir ajustes' : 'Open settings'],
   ];
@@ -137,8 +137,8 @@ export function GuideView() {
         <h1>{es ? 'Cómo probar Web IQ y presentar la demo' : 'How to try Web IQ and present the demo'}</h1>
         <p className="lede">
           {es
-            ? 'Los casos 1 a 5 son reproducciones guionizadas con datos ficticios. El Caso 0 y la pestaña «En vivo» llaman a la API real de Web IQ con tu clave a través de un pequeño servidor.'
-            : 'Cases 1 to 5 are scripted replays with fictitious data. Case 0 and the “Live” tab call the real Web IQ API with your key through a small server.'}
+            ? 'Los casos 1 a 6 son reproducciones guionizadas con datos ficticios. La pestaña «Agente de Foundry» del Caso 6 lanza en vivo un agente real que lee contratos sintéticos con Foundry IQ y revisa la reputación con Web IQ. El Caso 0 y la pestaña «En vivo» llaman a la API real de Web IQ con tu clave a través de un pequeño servidor.'
+            : 'Cases 1 to 6 are scripted replays with fictitious data. The “Foundry agent” tab in Case 6 runs a real agent live that reads synthetic contracts with Foundry IQ and reviews reputation with Web IQ. Case 0 and the “Live” tab call the real Web IQ API with your key through a small server.'}
         </p>
       </header>
 

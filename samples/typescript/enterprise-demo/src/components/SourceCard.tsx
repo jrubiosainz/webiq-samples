@@ -16,10 +16,10 @@ interface Props {
   flash?: boolean;
 }
 
-/** Real source URLs open in a new tab; fictional .example URLs are displayed as text. */
+/** Real sources and synthetic Foundry IQ documents open in a new tab; fictional .example URLs are displayed as text. */
 function SourceUrl({ source: x }: { source: Source }) {
   const { t } = useI18n();
-  if (!x.real) {
+  if (!x.real && x.kind !== 'doc') {
     return (
       <span className="src-url" title={t('fakeDomain')}>
         {x.url}
@@ -33,9 +33,10 @@ function SourceUrl({ source: x }: { source: Source }) {
   );
 }
 
-/** Mark real public sources. */
+/** Provenance mark: real public source or synthetic Foundry IQ document. */
 function Provenance({ source: x }: { source: Source }) {
   const { t } = useI18n();
+  if (x.kind === 'doc') return <span className="chip src-doc">Foundry IQ · {t('syntheticDoc')}</span>;
   if (x.real)
     return (
       <span className="chip src-real">

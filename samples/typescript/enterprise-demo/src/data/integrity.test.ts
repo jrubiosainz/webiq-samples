@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ICON_NAMES } from '../components/Icon';
 import { UI } from '../i18n';
@@ -31,6 +32,9 @@ function bilingualProblems(value: unknown, path = ''): string[] {
 }
 
 type AnswerStep = Extract<Step, { kind: 'answer' }>;
+type KbStep = Extract<Step, { kind: 'kb' }>;
+const kbResults = (scenario: Scenario): string[] =>
+  scenario.variants.webiq.steps.filter((step): step is KbStep => step.kind === 'kb').flatMap((step) => step.results);
 const answerOf = (scenario: Scenario): AnswerStep => scenario.variants.webiq.steps.find((step): step is AnswerStep => step.kind === 'answer')!;
 
 const FIELDS: Record<Endpoint, string[]> = {
@@ -89,15 +93,14 @@ describe('bilingual UI and use-case catalog', () => {
     expect(WHY.DOCS.some((doc) => doc.url === 'https://learn.microsoft.com/en-us/web-iq/resources/pricing')).toBe(true);
   });
 
-  it('contains exactly five numbered, customer-neutral scenarios', () => {
-    expect(SCENARIOS.map((scenario) => scenario.num)).toEqual([1, 2, 3, 4, 5]);
-    expect(new Set(SCENARIOS.map((scenario) => scenario.id)).size).toBe(5);
+  it('contains exactly six numbered, customer-neutral scenarios', () => {
+    expect(SCENARIOS.map((scenario) => scenario.num)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(new Set(SCENARIOS.map((scenario) => scenario.id)).size).toBe(6);
     expect([...new Set(SCENARIOS.map((scenario) => scenario.primaryClient))].sort()).toEqual([...CLIENT_IDS].sort());
     for (const scenario of SCENARIOS) {
       expect(scenarioById(scenario.id)).toBe(scenario);
       expect(scenario.variants.webiq.label).toEqual({ es: 'Con Web IQ', en: 'With Web IQ' });
     }
-    expect(scenarioById('supplier-contracts')).toBeUndefined();
   });
 });
 
@@ -106,7 +109,7 @@ describe('scripted scenarios', () => {
     const steps = scenario.variants.webiq.steps;
     const calls = steps.flatMap((step) => (step.kind === 'calls' ? step.calls : []));
     const sources = new Map(scenario.sources.map((source) => [source.id, source]));
-    const returned = new Set(calls.flatMap((call) => call.results));
+    const returned = new Set([...calls.flatMap((call) => call.results), ...kbResults(scenario)]);
     const citations = scenario.variants.webiq.citations;
     const answer = answerOf(scenario);
 
@@ -156,5 +159,31 @@ describe('scripted scenarios', () => {
       expect(scenario.endpoints).toContain(preset.endpoint);
       expect(JSON.stringify(body)).not.toMatch(/\.example\b/);
     }
+  });
+
+  it.each(SCENARIOS.map((scenario) => [scenario.id, scenario] as const))('%s keeps Foundry IQ documents tied to its Foundry agent', (_id, scenario) => {
+    const sources = new Map(scenario.sources.map((source) => [source.id, source]));
+    const docs = scenario.sources.filter((source) => source.kind === 'doc').map((source) => source.id);
+    const f = scenario.foundry;
+    if (!f) {
+      expect(docs).toEqual([]);
+      expect(kbResults(scenario)).toEqual([]);
+      return;
+    }
+    const user = scenario.variants.webiq.steps[0];
+    expect(user.kind === 'user' && user.text).toEqual(f.prompt);
+    // The scripted case and the deployed agent use the same reference prompt.
+    expect(readFileSync('foundry/run-agent.mjs', 'utf8')).toContain(`'${f.prompt.en}'`);
+    expect(f.docs.length).toBeGreaterThan(0);
+    for (const id of f.docs) {
+      expect(sources.get(id)?.kind, id).toBe('doc');
+      expect(sources.get(id)?.url, id).toMatch(/^\/foundry\/[a-z0-9-]+\/\d{2}-[a-z0-9-]+\.md$/);
+      expect(readFileSync(`public${sources.get(id)!.url}`, 'utf8'), id).toContain('SYNTHETIC DOCUMENT');
+    }
+    const kb = scenario.variants.webiq.steps.filter((step): step is KbStep => step.kind === 'kb');
+    expect(kb).toHaveLength(1);
+    expect(kb[0].knowledgeBase).toBe(f.knowledgeBase);
+    expect(new Set(kb[0].results)).toEqual(new Set(f.docs));
+    expect([...docs].sort()).toEqual([...f.docs].sort());
   });
 });
